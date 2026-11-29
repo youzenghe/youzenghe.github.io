@@ -10,6 +10,7 @@
 			initialized: false,
 			eventListeners: [],
 			mutationObserver: null,
+			globalListenersRegistered: false,
 			copySuccessText: "已复制", // 默认值，会被页面覆盖
 		};
 	}
@@ -139,6 +140,10 @@
 		// 复制链接功能
 		for (var i = 0; i < copyButtons.length; i++) {
 			((button) => {
+				if (!button.dataset.originalHtml) {
+					button.dataset.originalHtml = button.innerHTML;
+				}
+				var resetTimer = null;
 				var clickHandler = () => {
 					var url = button.getAttribute("data-url");
 					if (!url) return;
@@ -147,15 +152,18 @@
 						navigator.clipboard
 							.writeText(url)
 							.then(() => {
-								var originalHTML = button.innerHTML;
+								if (resetTimer) {
+									clearTimeout(resetTimer);
+								}
 								button.innerHTML =
 									'<div class="flex items-center gap-1"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg><span class="text-xs">' +
 									window.friendsPageState.copySuccessText +
 									"</span></div>";
 								button.classList.add("text-green-500");
-								setTimeout(() => {
-									button.innerHTML = originalHTML;
+								resetTimer = setTimeout(() => {
+									button.innerHTML = button.dataset.originalHtml;
 									button.classList.remove("text-green-500");
+									resetTimer = null;
 								}, 2000);
 							})
 							.catch((err) => {
@@ -253,25 +261,28 @@
 	// 启动 MutationObserver
 	setupMutationObserver();
 
-	// 监听所有可能的页面切换事件
-	var events = [
-		"swup:contentReplaced",
-		"swup:pageView",
-		"astro:page-load",
-		"astro:after-swap",
-	];
+	// 监听所有可能的页面切换事件（只注册一次，避免 Swup 导航重复绑定）
+	if (!window.friendsPageState.globalListenersRegistered) {
+		window.friendsPageState.globalListenersRegistered = true;
+		var events = [
+			"swup:content:replace",
+			"swup:page:view",
+			"astro:page-load",
+			"astro:after-swap",
+		];
 
-	for (var i = 0; i < events.length; i++) {
-		((eventName) => {
-			document.addEventListener(eventName, () => {
-				console.log("[Friends Global] Event:", eventName);
-				window.friendsPageState.initialized = false;
-				setTimeout(() => {
-					tryInit();
-				}, 100);
-			});
-		})(events[i]);
+		for (var i = 0; i < events.length; i++) {
+			((eventName) => {
+				document.addEventListener(eventName, () => {
+					console.log("[Friends Global] Event:", eventName);
+					window.friendsPageState.initialized = false;
+					setTimeout(() => {
+						tryInit();
+					}, 100);
+				});
+			})(events[i]);
+		}
+
+		console.log("[Friends Global] All listeners registered");
 	}
-
-	console.log("[Friends Global] All listeners registered");
 })();

@@ -115,6 +115,7 @@ class MusicPlayerStore {
 		}
 
 		this.audio = new Audio();
+		this.audio.preload = "metadata";
 		this.setupAudioListeners();
 		this.loadVolumeFromStorage();
 		this.registerInteractionHandler();
@@ -186,8 +187,10 @@ class MusicPlayerStore {
 		});
 
 		listen("loadstart", () => {
-			this.state.isLoading = true;
-			this.broadcastState();
+			if (this.state.willAutoPlay || this.playPending || this.state.isPlaying) {
+				this.state.isLoading = true;
+				this.broadcastState();
+			}
 		});
 		listen("waiting", () => {
 			if (this.state.isPlaying || this.state.willAutoPlay || this.playPending) {
@@ -208,6 +211,12 @@ class MusicPlayerStore {
 				this.audio.currentTime = 0;
 				this.requestPlay();
 			}
+		} else if (
+			this.state.isRepeating === 0 &&
+			!this.state.isShuffled &&
+			this.state.currentIndex >= this.state.playlist.length - 1
+		) {
+			// 顺序播放模式下，最后一首播放完停止，不再循环回第一首
 		} else {
 			this.next(true);
 		}
@@ -378,7 +387,7 @@ class MusicPlayerStore {
 		this.state.currentTime = 0;
 		this.state.duration = 0;
 		this.state.isPlaying = false;
-		this.state.isLoading = true;
+		this.state.isLoading = autoPlay;
 		this.state.autoplayFailed = false;
 		this.clearError();
 		this.notifyLoadErrors = notify;
@@ -387,7 +396,9 @@ class MusicPlayerStore {
 			this.audio.pause();
 			this.audio.src = resolveLocalMusicAssetPath(song.url);
 			this.audio.load();
-			this.startLoadTimer();
+			if (autoPlay) {
+				this.startLoadTimer();
+			}
 		}
 		this.broadcastState();
 	}
@@ -441,6 +452,11 @@ class MusicPlayerStore {
 		this.state.autoplayFailed = false;
 		this.state.willAutoPlay = false;
 		this.playPending = true;
+		if (audio.readyState < 2) {
+			this.state.isLoading = true;
+			this.startLoadTimer();
+			this.broadcastState();
+		}
 		audio
 			.play()
 			.then(() => {

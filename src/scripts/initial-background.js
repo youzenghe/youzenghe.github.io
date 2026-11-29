@@ -11,5 +11,14 @@
 	if (!choices.length) return;
 	const url = choices[Math.floor(Math.random() * choices.length)];
 	window.__navigationBackground = { url, device };
+	// Preload the chosen hero background immediately in <head> to improve LCP without compressing image quality.
+	if (typeof document.createElement === "function" && document.head && typeof document.head.appendChild === "function") {
+		const preload = document.createElement("link");
+		preload.rel = "preload";
+		preload.as = "image";
+		preload.href = url;
+		preload.fetchPriority = "high";
+		document.head.appendChild(preload);
+	}
 	try { window.sessionStorage.setItem(key, url); } catch { /* Storage is optional. */ }
 })();

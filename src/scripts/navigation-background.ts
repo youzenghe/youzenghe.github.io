@@ -36,6 +36,12 @@ export function initializeNavigationBackground() {
 	const rotation = new BackgroundRotation(pools,loadBackground,(url,device) => {
 		(window as unknown as { __navigationBackground: { url: string; device: BackgroundDevice } }).__navigationBackground = { url, device };
 		for (const element of document.querySelectorAll<HTMLPictureElement>("[data-navigation-background]")) {
+			const container = element.closest<HTMLElement>("[data-fullscreen-wallpaper]");
+			if (container && container.style.display === "none") {
+				element.dataset.backgroundUrl = url;
+				element.dataset.backgroundDevice = device;
+				continue;
+			}
 			const source = element.querySelector("source");
 			const image = element.querySelector("img");
 			if (!image) continue;

@@ -12,11 +12,12 @@ const blurAmount = config.blur ?? 0;
 	data-fullscreen-wallpaper
 	data-wallpaper-enabled={config.enable ?? true}
 >
-	<script is:inline define:vars={{ overlaySwitchable: config.overlay?.switchable ?? true }}>
+	<script is:inline data-swup-ignore-script define:vars={{ overlaySwitchable: config.overlay?.switchable ?? true }}>
 	(function() {
 		const root = document.documentElement;
-		const wallpaperEnabledVal = document.currentScript.parentElement.dataset.wallpaperEnabled === "true";
-		const mode = wallpaperEnabledVal ? (localStorage.getItem('wallpaperMode') || 'banner') : 'banner';
+		const container = document.currentScript.parentElement;
+		const wallpaperEnabledVal = container.dataset.wallpaperEnabled === "true";
+		const mode = wallpaperEnabledVal ? (localStorage.getItem('wallpaperMode') || 'fullscreen') : 'fullscreen';
 
 		if (mode === 'overlay') {
 			const isSw = typeof overlaySwitchable === 'object' ? overlaySwitchable : { opacity: !!overlaySwitchable, blur: !!overlaySwitchable, cardOpacity: !!overlaySwitchable };
@@ -25,10 +26,10 @@ const blurAmount = config.blur ?? 0;
 			const overlayCardOpacity = isSw.cardOpacity ? localStorage.getItem('overlayCardOpacity') : null;
 
 			if (overlayOpacity) {
-				document.currentScript.parentElement.style.setProperty('--wallpaper-opacity', overlayOpacity);
+				container.style.setProperty('--wallpaper-opacity', overlayOpacity);
 			}
 			if (overlayBlur) {
-				document.currentScript.parentElement.style.setProperty('--wallpaper-blur', overlayBlur + 'px');
+				container.style.setProperty('--wallpaper-blur', overlayBlur + 'px');
 			}
 			if (overlayCardOpacity) {
 				root.style.setProperty('--card-transparent-opacity', overlayCardOpacity);
@@ -37,7 +38,7 @@ const blurAmount = config.blur ?? 0;
 
 		if (mode !== 'overlay') {
 			root.style.removeProperty('--card-transparent-opacity');
-			document.currentScript.parentElement.style.display = 'none';
+			container.style.display = 'none';
 		}
 	})();
 	</script>

@@ -6,13 +6,21 @@ const {id,position="center",eager=true}: Props = Astro.props;
 <picture class="navigation-background absolute inset-0 block w-full h-full" data-navigation-background aria-hidden="true">
 	<source media="(max-width: 768px)" type="image/webp" />
 	<img id={id} alt="" class="w-full h-full object-cover" style={`object-position:${position}`} decoding="async" loading={eager ? "eager" : "lazy"} fetchpriority={eager ? "high" : "low"} />
-	<script is:inline>
+	<script is:inline data-swup-ignore-script>
 		(() => {
 			const picture = document.currentScript.parentElement;
 			const selection = window.__navigationBackground;
 			if (!selection) return;
+			const img = picture.querySelector("img");
+			// Defer assigning src on lazy hidden containers (e.g., inactive overlay layer) until needed
+			const container = picture.closest("[data-fullscreen-wallpaper]");
+			if (container && container.style.display === "none") {
+				picture.dataset.backgroundUrl = selection.url;
+				picture.dataset.backgroundDevice = selection.device;
+				return;
+			}
 			picture.querySelector("source").srcset = selection.url;
-			picture.querySelector("img").src = selection.url;
+			img.src = selection.url;
 			picture.dataset.backgroundUrl = selection.url;
 			picture.dataset.backgroundDevice = selection.device;
 		})();

@@ -40,7 +40,7 @@ class CodeBlockCollapser {
 		});
 
 		// 监听页面切换事件，确保同步
-		document.addEventListener("swup:pageView", () => {
+		document.addEventListener("swup:page:view", () => {
 			// 延迟同步，确保主题优化器已经处理完代码块
 			setTimeout(() => {
 				this.syncWithThemeOptimizer();
@@ -162,6 +162,11 @@ class CodeBlockCollapser {
 
 		if (frame.classList.contains("has-title")) {
 			this.log("Code block has title, skipping collapse feature");
+			return;
+		}
+
+		if (frame.querySelector(".collapse-toggle-btn")) {
+			this.log("Code block already has toggle button, skipping");
 			return;
 		}
 
@@ -320,9 +325,15 @@ const codeBlockCollapser = new CodeBlockCollapser();
 window.CodeBlockCollapser = CodeBlockCollapser;
 window.codeBlockCollapser = codeBlockCollapser;
 
+let swupHooksBound = false;
+
 // 设置 Swup 钩子的函数
 function setupSwupHooks() {
+	if (swupHooksBound) {
+		return true;
+	}
 	if (window.swup) {
+		swupHooksBound = true;
 		codeBlockCollapser.log("Setting up Swup hooks");
 
 		// 监听 page:view 事件

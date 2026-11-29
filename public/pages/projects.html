@@ -10,7 +10,9 @@
   <meta http-equiv="refresh" content="0;url=/archive/?category=%E9%A1%B9%E7%9B%AE">
   <script>
     (() => { const target = new URL("/archive/?category=%E9%A1%B9%E7%9B%AE",location.origin);
-      for (const [key,value] of new URLSearchParams(location.search)) target.searchParams.append(key,value);
+      for (const [key,value] of new URLSearchParams(location.search)) {
+        if (!target.searchParams.has(key)) target.searchParams.append(key,value);
+      }
       target.hash = location.hash;
       location.replace(target.pathname + target.search + target.hash); })();
   </script>

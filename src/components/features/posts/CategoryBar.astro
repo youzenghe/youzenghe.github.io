@@ -212,14 +212,20 @@ const archiveUrl = url("/archive/");
 
 		// 更新横幅标题：归档页有分类筛选时显示分类名
 		if (isArchive && activeCategory) {
-			const bannerTitle = document.querySelector(
-				".banner-page-title-text",
-			);
+			const bannerTitle =
+				document.getElementById("page-overlay-title") ||
+				document.querySelector(".banner-page-title-text");
 			if (bannerTitle) {
-				bannerTitle.textContent = decodeURIComponent(activeCategory);
+				try {
+					bannerTitle.textContent = decodeURIComponent(activeCategory);
+				} catch {
+					bannerTitle.textContent = activeCategory;
+				}
 			}
 		}
 	}
+
+	let categoryBarResizeBound = false;
 
 	function initScrollFeatures() {
 		const bar = document.getElementById("category-bar");
@@ -232,22 +238,29 @@ const archiveUrl = url("/archive/");
 			return;
 		}
 
-		// 鼠标滚轮横向滚动
-		scroll.addEventListener(
-			"wheel",
-			(e) => {
-				if (scroll.scrollWidth <= scroll.clientWidth) {
-					return;
-				}
-				e.preventDefault();
-				scroll.scrollLeft += e.deltaY;
-			},
-			{ passive: false },
-		);
+		if (scroll.dataset.scrollBound !== "1") {
+			scroll.dataset.scrollBound = "1";
+			// 鼠标滚轮横向滚动
+			scroll.addEventListener(
+				"wheel",
+				(e) => {
+					if (scroll.scrollWidth <= scroll.clientWidth) {
+						return;
+					}
+					e.preventDefault();
+					scroll.scrollLeft += e.deltaY;
+				},
+				{ passive: false },
+			);
 
-		// 监听滚动更新提示图标
-		scroll.addEventListener("scroll", updateScrollHint);
-		window.addEventListener("resize", updateScrollHint);
+			// 监听滚动更新提示图标
+			scroll.addEventListener("scroll", updateScrollHint, { passive: true });
+		}
+
+		if (!categoryBarResizeBound) {
+			categoryBarResizeBound = true;
+			window.addEventListener("resize", updateScrollHint, { passive: true });
+		}
 		updateScrollHint();
 	}
 
@@ -281,11 +294,12 @@ const archiveUrl = url("/archive/");
 		}
 	}
 
-	updateCategoryBar();
-	initScrollFeatures();
-	document.addEventListener("astro:page-load", () => {
+	const refreshCategoryBar = () => {
 		updateCategoryBar();
 		initScrollFeatures();
-	});
-	document.addEventListener("swup:contentReplaced", updateCategoryBar);
+	};
+	refreshCategoryBar();
+	document.addEventListener("astro:page-load", refreshCategoryBar);
+	document.addEventListener("swup:content:replace", refreshCategoryBar);
+	document.addEventListener("swup:page:view", refreshCategoryBar);
 </script>

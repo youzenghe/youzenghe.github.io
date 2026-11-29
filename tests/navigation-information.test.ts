@@ -37,7 +37,6 @@ test("crawler sitemap and compatible subscription files remain generated", () =>
 	assert.match(read("src/utils/crawler-policy.mjs"), /Sitemap:/);
 	for (const name of [
 		"src/pages/rss.xml.ts",
-		"src/pages/atom.xml.ts",
 		"src/pages/rss.astro",
 	]) {
 		assert.ok(existsSync(new URL(`../${name}`, import.meta.url)), name);

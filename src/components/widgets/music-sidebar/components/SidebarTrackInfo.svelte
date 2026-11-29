@@ -37,37 +37,59 @@ const volumePercent = $derived(
 
 let isVolumeDragging = false;
 
+function updateVolumeFromPointer(el: HTMLElement, clientX: number) {
+	const rect = el.getBoundingClientRect();
+	if (rect.width <= 0) {
+		return;
+	}
+	const percent = (clientX - rect.left) / rect.width;
+	const nextVolume = Math.max(0, Math.min(1, percent));
+	onSetVolume(nextVolume);
+}
+
 function handleVolumePointer(event: PointerEvent) {
 	const el = event.currentTarget as HTMLElement | null;
 	if (!el) {
 		return;
 	}
 	isVolumeDragging = true;
-	const rect = el.getBoundingClientRect();
-	const percent = (event.clientX - rect.left) / rect.width;
-	const nextVolume = Math.max(0, Math.min(1, percent));
-	onSetVolume(nextVolume);
-	el.setPointerCapture(event.pointerId);
+	updateVolumeFromPointer(el, event.clientX);
+	el.setPointerCapture?.(event.pointerId);
 }
 
 function handleVolumeMove(event: PointerEvent) {
 	if (!isVolumeDragging) {
 		return;
 	}
-	handleVolumePointer(event);
+	const el = event.currentTarget as HTMLElement | null;
+	if (!el) {
+		return;
+	}
+	updateVolumeFromPointer(el, event.clientX);
 }
 
-function handleVolumeEnd() {
+function handleVolumeEnd(event: PointerEvent) {
 	isVolumeDragging = false;
+	const el = event.currentTarget as HTMLElement | null;
+	if (el?.hasPointerCapture?.(event.pointerId)) {
+		el.releasePointerCapture(event.pointerId);
+	}
 }
 
 function handleVolumeKeyDown(event: KeyboardEvent) {
+	const baseVolume = isMuted ? 0 : volume;
 	if (event.key === "ArrowLeft" || event.key === "ArrowDown") {
 		event.preventDefault();
-		onSetVolume(Math.max(0, volume - 0.05));
+		onSetVolume(Math.max(0, baseVolume - 0.05));
 	} else if (event.key === "ArrowRight" || event.key === "ArrowUp") {
 		event.preventDefault();
-		onSetVolume(Math.min(1, volume + 0.05));
+		onSetVolume(Math.min(1, baseVolume + 0.05));
+	} else if (event.key === "Home") {
+		event.preventDefault();
+		onSetVolume(0);
+	} else if (event.key === "End") {
+		event.preventDefault();
+		onSetVolume(1);
 	} else if (event.key === "Enter") {
 		event.preventDefault();
 		onToggleMute();
@@ -83,7 +105,7 @@ function handleVolumeKeyDown(event: KeyboardEvent) {
 		<span class="artist-text truncate">{currentSong.artist}</span>
 	</div>{/if}
 	<div class="meta-row">
-		<div class="time-label" aria-live="polite">
+		<div class="time-label">
 			<span>{currentTimeLabel}</span>
 			<span class="divider">/</span>
 			<span>{durationLabel}</span>

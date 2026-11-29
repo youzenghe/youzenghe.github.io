@@ -1,10 +1,10 @@
 ---
 import { Font } from "astro:assets";
 import { PageProgressBar } from "@components/control/PageProgressBar";
-import Pio from "@components/features/pio/Pio.astro";
 import ConfigCarrier from "@components/misc/ConfigCarrier.astro";
 import MusicPlayer from "@components/widgets/music-player/MusicPlayer.svelte";
-import { pioConfig, profileConfig, siteConfig } from "@/config";
+import { profileConfig, siteConfig } from "@/config";
+import { removeFileExtension } from "@/utils/url-utils";
 import InitialBackground from "../components/layout/InitialBackground.astro";
 
 const BANNER_HEIGHT = 35;
@@ -105,7 +105,10 @@ if (title) {
 
 let ogImageUrl: string | undefined;
 if (siteConfig.generateOgImages && postSlug) {
-	ogImageUrl = new URL(`/og/${postSlug}.png`, Astro.site).toString();
+	ogImageUrl = new URL(
+		`/og/${removeFileExtension(postSlug)}.png`,
+		Astro.site,
+	).toString();
 } else if (coverImage) {
 	// For post pages with cover images, use the resolved cover image
 	ogImageUrl = coverImage.startsWith("http")
@@ -159,7 +162,7 @@ const bannerOffset =
 
 
 
-		<script is:inline>
+		<script is:inline data-swup-ignore-script>
 			(function() {
 				try {
 					var html = document.documentElement;
@@ -207,7 +210,7 @@ const bannerOffset =
 			rel="alternate"
 			type="application/rss+xml"
 			title={profileConfig.name}
-			href={`${Astro.site}rss.xml`}
+			href={new URL("rss.xml", Astro.site).href}
 		/>
 	</head>
 	<body
@@ -219,10 +222,6 @@ const bannerOffset =
 		data-overlayscrollbars-initialize
 	>
 		<a class="skip-link" href="#swup-container">跳转到正文</a>
-		<script is:inline>
-			/*! instant.page v5.2.0 - (C) 2019-2023 Alexandre Dieulot - https://instant.page/license */
-			!function(){let t,e,n,o,i,a=null,s=65,c=new Set;function r(t){t.relatedTarget&&t.target.closest("a")==t.relatedTarget.closest("a")||i&&(clearTimeout(i),i=void 0)}function d(o){if(o&&o.href&&(!n||"instant"in o.dataset)){if(o.origin!=location.origin&&(!e&&!("instant"in o.dataset)||!a))return;if(["http:","https:"].includes(o.protocol)&&("http:"!=o.protocol||"https:"!=location.protocol)&&(t||!o.search||"instant"in o.dataset)&&!(o.hash&&o.pathname+o.search==location.pathname+location.search||"noInstant"in o.dataset))return!0}}function u(t,e="auto"){if(c.has(t))return;const n=document.createElement("link");n.rel="prefetch",n.href=t,n.fetchPriority=e,n.as="document",document.head.appendChild(n),c.add(t)}if(!document.createElement("link").relList.supports("prefetch"))return;const l="instantVaryAccept"in document.body.dataset||"Shopify"in window,f=navigator.userAgent.indexOf("Chrome/");if(f>-1&&(a=parseInt(navigator.userAgent.substring(f+7))),l&&a&&a<110)return;const h="instantMousedownShortcut"in document.body.dataset;t="instantAllowQueryString"in document.body.dataset,e="instantAllowExternalLinks"in document.body.dataset,n="instantWhitelist"in document.body.dataset;const m={capture:!0,passive:!0};let p=!1,v=!1,g=!1;if("instantIntensity"in document.body.dataset){const t=document.body.dataset.instantIntensity;if(t.startsWith("mousedown"))p=!0,"mousedown-only"==t&&(v=!0);else if(t.startsWith("viewport")){const e=navigator.connection&&navigator.connection.saveData,n=navigator.connection&&navigator.connection.effectiveType&&navigator.connection.effectiveType.includes("2g");e||n||("viewport"==t?document.documentElement.clientWidth*document.documentElement.clientHeight<45e4&&(g=!0):"viewport-all"==t&&(g=!0))}else{const e=parseInt(t);isNaN(e)||(s=e)}}if(v||document.addEventListener("touchstart",function(t){o=performance.now();const e=t.target.closest("a");d(e)&&u(e.href,"high")},m),p?h||document.addEventListener("mousedown",function(t){const e=t.target.closest("a");d(e)&&u(e.href,"high")},m):document.addEventListener("mouseover",function(t){if(performance.now()-o<1111)return;if(!("closest"in t.target))return;const e=t.target.closest("a");d(e)&&(e.addEventListener("mouseout",r,{passive:!0}),i=setTimeout(()=>{u(e.href,"high"),i=void 0},s))},m),h&&document.addEventListener("mousedown",function(t){if(performance.now()-o<1111)return;const e=t.target.closest("a");if(t.which>1||t.metaKey||t.ctrlKey)return;if(!e)return;e.addEventListener("click",function(t){1337!=t.detail&&t.preventDefault()},{capture:!0,passive:!1,once:!0});const n=new MouseEvent("click",{view:window,bubbles:!0,cancelable:!1,detail:1337});e.dispatchEvent(n)},m),g){let t=window.requestIdleCallback;t||(t=t=>{t()}),t(function(){const t=new IntersectionObserver(e=>{e.forEach(e=>{if(e.isIntersecting){const n=e.target;t.unobserve(n),u(n.href)}})});document.querySelectorAll("a").forEach(e=>{d(e)&&t.observe(e)})},{timeout:1500})}}();
-		</script>
 
 		<!-- 页面顶部渐变高光效果 - 只在full和semifull模式下显示 -->
 		{shouldShowTopHighlight && <div class="top-gradient-highlight" />}
@@ -237,9 +236,6 @@ const bannerOffset =
 
 		<!-- Music Player - 核心始终加载（当enable=true），UI通过showFloatingPlayer控制 -->
 		<MusicPlayer client:idle />
-
-		<!-- Pio 看板娘组件 - 仅在进入视口时加载 -->
-		{pioConfig.enable && <Pio config={pioConfig} />}
 
 		<!-- increase the page height during page transition to prevent the scrolling animation from jumping -->
 		<div id="page-height-extend" class="hidden h-[300vh]"></div>

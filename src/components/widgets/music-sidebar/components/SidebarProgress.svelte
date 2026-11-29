@@ -1,4 +1,6 @@
 <script lang="ts">
+import { sliderKeyboardValue } from "../../music-player/slider-keyboard";
+
 interface Props {
 	currentTime: number;
 	duration: number;
@@ -17,6 +19,9 @@ function handleClick(event: MouseEvent) {
 		return;
 	}
 	const rect = el.getBoundingClientRect();
+	if (rect.width <= 0) {
+		return;
+	}
 	const percent = (event.clientX - rect.left) / rect.width;
 	const clamped = Math.max(0, Math.min(1, percent));
 	const time = clamped * duration;
@@ -24,10 +29,16 @@ function handleClick(event: MouseEvent) {
 }
 
 function handleKeyDown(event: KeyboardEvent) {
-	if (event.key === "Enter" || event.key === " ") {
+	const nextTime = sliderKeyboardValue(
+		event.key,
+		currentTime,
+		0,
+		duration,
+		Math.max(1, duration * 0.05),
+	);
+	if (nextTime !== null) {
 		event.preventDefault();
-		const time = duration * 0.5;
-		onSeek(time);
+		onSeek(nextTime);
 	}
 }
 </script>

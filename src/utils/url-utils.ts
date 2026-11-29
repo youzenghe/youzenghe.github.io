@@ -31,8 +31,11 @@ export function getPostUrlBySlug(slug: string): string {
 }
 
 export function getPostUrlByAlias(alias: string): string {
-	// 移除开头的斜杠并确保固定链接在 /posts/ 路径下
-	const cleanAlias = alias.replace(/^\/+/, "");
+	// 移除开头的斜杠和可能的 "posts/" 前缀，与 posts/[...slug].astro 保持一致
+	const cleanAlias = alias
+		.replace(/^\/+/, "")
+		.replace(/\/+$/, "")
+		.replace(/^posts\//, "");
 	return url(`/posts/${cleanAlias}/`);
 }
 
@@ -97,5 +100,5 @@ export function getFileDirFromPath(filePath: string): string {
 }
 
 export function url(path: string) {
-	return joinUrl("", import.meta.env.BASE_URL, path);
+	return joinUrl("", import.meta.env?.BASE_URL || "/", path);
 }

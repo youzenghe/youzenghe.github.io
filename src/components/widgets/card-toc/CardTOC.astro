@@ -22,6 +22,7 @@ interface Props {
 
 const { class: className, style } = Astro.props;
 const useJapaneseBadge = siteConfig.toc.useJapaneseBadge;
+const maxLevel = siteConfig.toc.depth ?? 3;
 ---
 
 <WidgetLayout
@@ -30,7 +31,11 @@ const useJapaneseBadge = siteConfig.toc.useJapaneseBadge;
 	class={"group " + (className || "")}
 	style={style}
 >
-	<div data-card-toc-root data-japanese-badge={String(useJapaneseBadge)}>
+	<div
+		data-card-toc-root
+		data-japanese-badge={String(useJapaneseBadge)}
+		data-max-level={String(maxLevel)}
+	>
 		<div class="toc-scroll-container">
 			<div class="toc-content" data-card-toc-content></div>
 		</div>
@@ -76,9 +81,10 @@ const useJapaneseBadge = siteConfig.toc.useJapaneseBadge;
 		for (const root of document.querySelectorAll<HTMLElement>("[data-card-toc-root]")) {
 			const content = root.querySelector<HTMLElement>("[data-card-toc-content]");
 			if (!content) continue;
+			const parsedMaxLevel = Number.parseInt(root.dataset.maxLevel || "3", 10);
 			const manager = new TOCManager({
 				contentElement: content,
-				maxLevel: 3,
+				maxLevel: Number.isFinite(parsedMaxLevel) ? parsedMaxLevel : 3,
 				useJapaneseBadge: root.dataset.japaneseBadge === "true",
 				scrollOffset: 88,
 			});

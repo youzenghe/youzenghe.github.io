@@ -14,7 +14,7 @@ dayjs.extend(utc);
 
 const { updatedDate, class: className } = Astro.props;
 
-const lastModified = dayjs(updatedDate).utc().format("YYYY-MM-DDTHH:mm:ss");
+const lastModified = dayjs(updatedDate).utc().format("YYYY-MM-DDTHH:mm:ss[Z]");
 ---
 
 <>
@@ -47,7 +47,7 @@ const lastModified = dayjs(updatedDate).utc().format("YYYY-MM-DDTHH:mm:ss");
 					lastModifiedElement.dataset.lastModified,
 				);
 				const currentDate = new Date();
-				const diff = currentDate - startDate;
+				const diff = Math.max(0, currentDate - startDate);
 				const seconds = Math.floor(diff / 1000);
 				const days = Math.floor(seconds / 86400);
 				const hours = Math.floor((seconds % 86400) / 3600);
@@ -58,13 +58,13 @@ const lastModified = dayjs(updatedDate).utc().format("YYYY-MM-DDTHH:mm:ss");
 				const months = Math.floor((days % 365) / 30);
 				const remainingDays = days % 30;
 
-				const prefix = lastModifiedElement.dataset.prefix;
-				const yearKey = lastModifiedElement.dataset.year;
-				const monthKey = lastModifiedElement.dataset.month;
-				const dayKey = lastModifiedElement.dataset.day;
-				const hourKey = lastModifiedElement.dataset.hour;
-				const minuteKey = lastModifiedElement.dataset.minute;
-				const secondKey = lastModifiedElement.dataset.second;
+				const prefix = lastModifiedElement.dataset.prefix || "";
+				const yearKey = lastModifiedElement.dataset.year || "";
+				const monthKey = lastModifiedElement.dataset.month || "";
+				const dayKey = lastModifiedElement.dataset.day || "";
+				const hourKey = lastModifiedElement.dataset.hour || "";
+				const minuteKey = lastModifiedElement.dataset.minute || "";
+				const secondKey = lastModifiedElement.dataset.second || "";
 
 				let runtimeString = prefix + " ";
 				if (years > 0) {
@@ -88,11 +88,14 @@ const lastModified = dayjs(updatedDate).utc().format("YYYY-MM-DDTHH:mm:ss");
 					runtimeString += `${secs} ${secondKey}`;
 				}
 
-				document.getElementById("modifiedtime").innerHTML =
-					runtimeString;
+				const modifiedTimeElement = document.getElementById("modifiedtime");
+				if (modifiedTimeElement) {
+					modifiedTimeElement.textContent = runtimeString;
+				}
 			}
 			// Inline scripts run again after navigation; replace the prior timer.
 			clearInterval(window.__postModifiedTimer);
+			runtime();
 			window.__postModifiedTimer = setInterval(runtime, 1000);
 		</script>
 		<div class="flex items-center gap-3">

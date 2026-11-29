@@ -831,13 +831,14 @@ function stopMatrix() {
   if (ctx) ctx.clearRect(0, 0, matrixCanvas.width, matrixCanvas.height);
 }
 
+let terminalPosX = 0;
+let terminalPosY = 0;
+
 function initTerminalDrag() {
   if (!terminalTitle || !terminalWindow) return;
   let dragging = false;
   let offsetX = 0;
   let offsetY = 0;
-  let posX = 0;
-  let posY = 0;
 
   terminalTitle.addEventListener('pointerdown', (event) => {
     if (event.target.closest('.title-dot')) return;
@@ -845,22 +846,29 @@ function initTerminalDrag() {
     dragging = true;
     terminalTitle.classList.add('is-dragging');
     terminalTitle.setPointerCapture(event.pointerId);
-    offsetX = event.clientX - posX;
-    offsetY = event.clientY - posY;
+    offsetX = event.clientX - terminalPosX;
+    offsetY = event.clientY - terminalPosY;
   });
   terminalTitle.addEventListener('pointermove', (event) => {
     if (!dragging) return;
-    posX = event.clientX - offsetX;
-    posY = event.clientY - offsetY;
-    terminalWindow.style.transform = `translate(${posX}px, ${posY}px)`;
+    terminalPosX = event.clientX - offsetX;
+    terminalPosY = event.clientY - offsetY;
+    terminalWindow.style.transform = `translate(${terminalPosX}px, ${terminalPosY}px)`;
   });
-  terminalTitle.addEventListener('pointerup', () => {
+  const stopDrag = (event) => {
     dragging = false;
     terminalTitle.classList.remove('is-dragging');
-  });
+    if (event?.pointerId !== undefined && terminalTitle.hasPointerCapture?.(event.pointerId)) {
+      terminalTitle.releasePointerCapture(event.pointerId);
+    }
+  };
+  terminalTitle.addEventListener('pointerup', stopDrag);
+  terminalTitle.addEventListener('pointercancel', stopDrag);
 }
 
 function resetTerminalPosition() {
+  terminalPosX = 0;
+  terminalPosY = 0;
   if (terminalWindow) terminalWindow.style.transform = '';
 }
 

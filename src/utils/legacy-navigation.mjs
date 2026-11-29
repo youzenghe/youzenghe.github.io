@@ -40,7 +40,11 @@ export function resolveLegacyDestination(kind, search = "", hash = "") {
 	if (destination === "/404.html") return destination;
 	query.delete("id");
 	const target = new URL(destination, "https://compatibility.invalid");
-	for (const [key, value] of query) target.searchParams.append(key, value);
+	for (const [key, value] of query) {
+		if (!target.searchParams.has(key)) {
+			target.searchParams.append(key, value);
+		}
+	}
 	target.hash = hash;
 	return target.pathname + target.search + target.hash;
 }

@@ -1,10 +1,13 @@
 import type { CollectionEntry } from "astro:content";
 import { getCollection } from "astro:content";
 import * as fs from "node:fs";
+import * as path from "node:path";
 import type { APIContext, GetStaticPaths } from "astro";
 import satori from "satori";
 import sharp from "sharp";
 
+import { defaultFavicons } from "@/constants/icon";
+import { getFeedAuthor } from "@/utils/feed-author";
 import { getPostPublicDescription } from "@/utils/post-card-content";
 import { removeFileExtension } from "@/utils/url-utils";
 
@@ -40,9 +43,36 @@ export const getStaticPaths: GetStaticPaths = async () => {
 	});
 };
 
+let cachedFontData: Buffer | null = null;
+
 async function loadLocalFonts() {
-	const data = fs.readFileSync("./src/assets/fonts/ZenMaruGothic-Medium.ttf");
-	return { regular: data, bold: data };
+	if (!cachedFontData) {
+		cachedFontData = fs.readFileSync(
+			"./src/assets/fonts/ZenMaruGothic-Medium.ttf",
+		);
+	}
+	return { regular: cachedFontData, bold: cachedFontData };
+}
+
+async function readImageAsPngDataUrl(
+	candidates: string[],
+): Promise<string | null> {
+	for (const candidate of candidates) {
+		const normalized = candidate.replace(/^\/+/, "");
+		const fullPath = path.resolve("./public", normalized);
+		if (!fs.existsSync(fullPath)) {
+			continue;
+		}
+		// Satori and sharp cannot reliably decode .ico files; skip to PNG/WebP/JPG fallbacks
+		if (fullPath.toLowerCase().endsWith(".ico")) {
+			continue;
+		}
+		try {
+			const pngBuffer = await sharp(fullPath).png().toBuffer();
+			return `data:image/png;base64,${pngBuffer.toString("base64")}`;
+		} catch {}
+	}
+	return null;
 }
 
 export async function GET({
@@ -53,17 +83,23 @@ export async function GET({
 	// The static image generator reads its font from the local source tree.
 	const { regular: fontRegular, bold: fontBold } = await loadLocalFonts();
 
-	// Avatar + icon: still read from disk (small assets)
-	const avatarPath = profileConfig.avatar || "/static/avatar.webp";
-	const avatarBuffer = fs.readFileSync(`./public/${avatarPath.replace(/^\//, "")}`);
-	const avatarBase64 = `data:image/png;base64,${avatarBuffer.toString("base64")}`;
+	// Convert avatar & favicon to genuine PNG data URIs so Satori/sharp never fail on WebP/AVIF/ICO
+	const avatarPath = profileConfig.avatar || "/static/avatar.png";
+	const avatarBase64 = await readImageAsPngDataUrl([
+		avatarPath,
+		"/static/avatar.png",
+		"/static/profile-avatar-chibi.png",
+		"/favicon/profile-avatar-chibi-64.png",
+	]);
 
-	let iconPath = "./public/favicon/favicon.ico";
-	if (siteConfig.favicon.length > 0) {
-		iconPath = `./public${siteConfig.favicon[0].src}`;
-	}
-	const iconBuffer = fs.readFileSync(iconPath);
-	const iconBase64 = `data:image/png;base64,${iconBuffer.toString("base64")}`;
+	const iconCandidates: string[] = [
+		...siteConfig.favicon.map((f) => f.src),
+		...defaultFavicons.map((f) => f.src),
+		"/favicon/profile-avatar-chibi-64.png",
+		"/static/avatar.png",
+	];
+	const iconBase64 = await readImageAsPngDataUrl(iconCandidates);
+	const authorName = getFeedAuthor(post.data, profileConfig.name);
 
 	const hue = siteConfig.themeColor.hue;
 	const primaryColor = `hsl(${hue}, 90%, 65%)`;
@@ -104,7 +140,7 @@ export async function GET({
 							gap: "20px",
 						},
 						children: [
-							{
+							iconBase64 && {
 								type: "img",
 								props: {
 									src: iconBase64,
@@ -124,7 +160,7 @@ export async function GET({
 									children: siteConfig.title,
 								},
 							},
-						],
+						].filter(Boolean),
 					},
 				},
 
@@ -199,7 +235,7 @@ export async function GET({
 									children: description,
 								},
 							},
-						],
+						].filter(Boolean),
 					},
 				},
 				{
@@ -221,7 +257,7 @@ export async function GET({
 										gap: "20px",
 									},
 									children: [
-										{
+										avatarBase64 && {
 											type: "img",
 											props: {
 												src: avatarBase64,
@@ -238,10 +274,10 @@ export async function GET({
 													fontWeight: 600,
 													color: textColor,
 												},
-												children: profileConfig.name,
+												children: authorName,
 											},
 										},
-									],
+									].filter(Boolean),
 								},
 							},
 							{
@@ -271,6 +307,12 @@ export async function GET({
 		});
 	}
 	if (fontBold) {
+		fonts.push({
+			name: "Noto Sans SC",
+			data: fontBold,
+			weight: 600,
+			style: "normal",
+		});
 		fonts.push({
 			name: "Noto Sans SC",
 			data: fontBold,

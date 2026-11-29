@@ -31,6 +31,16 @@ const tabletStickyComponents = widgetManager.getComponentsByPosition(
 	"left",
 	"tablet",
 );
+const desktopTopComponents = widgetManager.getComponentsByPosition(
+	"top",
+	"left",
+	"desktop",
+);
+const desktopStickyComponents = widgetManager.getComponentsByPosition(
+	"sticky",
+	"left",
+	"desktop",
+);
 ---
 
 <SidebarColumn
@@ -75,6 +85,8 @@ const tabletStickyComponents = widgetManager.getComponentsByPosition(
 			mobileTopComponents.length > 0 || mobileStickyComponents.length > 0,
 		hasTabletComponents:
 			tabletTopComponents.length > 0 || tabletStickyComponents.length > 0,
+		hasDesktopComponents:
+			desktopTopComponents.length > 0 || desktopStickyComponents.length > 0,
 	}}
 >
 	const SIDEBAR_MANAGER_KEY = "__mizukiSidebarManagerInitialized";
@@ -123,7 +135,7 @@ const tabletStickyComponents = widgetManager.getComponentsByPosition(
 							showConfig = tabletShowSidebar;
 						} else {
 							deviceType = "desktop";
-							hasComponents = hasTabletComponents;
+							hasComponents = hasDesktopComponents;
 							showConfig = desktopShowSidebar;
 						}
 
@@ -153,7 +165,7 @@ const tabletStickyComponents = widgetManager.getComponentsByPosition(
 				showConfig = tabletShowSidebar;
 			} else {
 				deviceType = "desktop";
-				hasComponents = hasTabletComponents;
+				hasComponents = hasDesktopComponents;
 				showConfig = desktopShowSidebar;
 			}
 

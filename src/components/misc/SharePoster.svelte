@@ -48,7 +48,18 @@ const FONT_FAMILY = "'Roboto', sans-serif";
 let showModal = $state(false);
 let posterImage = $state<string | null>(null);
 let generating = $state(false);
+let errorMessage = $state<string | null>(null);
 let themeColor = $state("#558e88");
+
+function readLiveThemeColor(): string {
+	const temp = document.createElement("div");
+	temp.style.color = "var(--primary)";
+	temp.style.display = "none";
+	document.body.appendChild(temp);
+	const computedColor = getComputedStyle(temp).color;
+	document.body.removeChild(temp);
+	return computedColor || "#558e88";
+}
 
 function isDarkMode(): boolean {
 	return document.documentElement.classList.contains("dark");
@@ -74,35 +85,39 @@ function getPosterColors() {
 }
 
 onMount(() => {
-	const temp = document.createElement("div");
-	temp.style.color = "var(--primary)";
-	temp.style.display = "none";
-	document.body.appendChild(temp);
-	const computedColor = getComputedStyle(temp).color;
-	document.body.removeChild(temp);
-
-	if (computedColor) {
-		themeColor = computedColor;
-	}
+	themeColor = readLiveThemeColor();
 
 	const observer = new MutationObserver(() => {
+		themeColor = readLiveThemeColor();
 		posterImage = null;
 	});
 	observer.observe(document.documentElement, {
 		attributes: true,
-		attributeFilter: ["class"],
+		attributeFilter: ["class", "style", "data-theme"],
 	});
 
-	return () => observer.disconnect();
+	const handleGlobalKeydown = (e: KeyboardEvent) => {
+		if (e.key === "Escape" && showModal) {
+			closeModal();
+		}
+	};
+	window.addEventListener("keydown", handleGlobalKeydown);
+
+	return () => {
+		observer.disconnect();
+		window.removeEventListener("keydown", handleGlobalKeydown);
+	};
 });
 
 async function generatePoster() {
 	showModal = true;
+	themeColor = readLiveThemeColor();
 	if (posterImage) {
 		return;
 	}
 
 	generating = true;
+	errorMessage = null;
 	const colors = getPosterColors();
 
 	try {
@@ -329,6 +344,7 @@ async function generatePoster() {
 		posterImage = canvas.toDataURL("image/png");
 	} catch (error) {
 		console.error("Failed to generate poster:", error);
+		errorMessage = "海报生成失败，请点击重试";
 	} finally {
 		generating = false;
 	}
@@ -401,17 +417,31 @@ function portal(node: HTMLElement) {
 		}}
 	>
 		<div
-			class="rounded-2xl max-w-sm w-full max-h-[90vh] overflow-y-auto flex flex-col shadow-2xl transform transition-all"
+			class="relative rounded-2xl max-w-sm w-full max-h-[90vh] overflow-y-auto flex flex-col shadow-2xl transform transition-all"
 			style="background-color: var(--float-panel-bg);"
 			onclick={(e) => {
 				e.stopPropagation();
 			}}
 			onkeydown={(e) => {
+				if (e.key === "Escape") {
+					closeModal();
+				}
 				e.stopPropagation();
 			}}
 			role="dialog"
+			aria-modal="true"
+			aria-label={i18n(I18nKey.shareArticle)}
 			tabindex="0"
 		>
+			<button
+				type="button"
+				class="absolute top-3 right-3 z-10 w-8 h-8 rounded-full flex items-center justify-center transition-colors hover:opacity-80"
+				style="background-color: var(--btn-regular-bg); color: var(--btn-content);"
+				onclick={closeModal}
+				aria-label="关闭分享海报弹窗"
+			>
+				<Icon icon="material-symbols:close" width="18" height="18" />
+			</button>
 			<div
 				class="p-6 flex justify-center min-h-50 items-center"
 				style="background-color: var(--card-bg);"
@@ -422,6 +452,21 @@ function portal(node: HTMLElement) {
 						alt="Poster"
 						class="max-w-full h-auto shadow-lg rounded-lg"
 					/>
+				{:else if errorMessage}
+					<div class="flex flex-col items-center gap-3 text-center">
+						<span class="text-sm text-red-500">{errorMessage}</span>
+						<button
+							type="button"
+							class="px-4 py-2 rounded-lg text-sm font-medium text-white transition-opacity hover:opacity-90"
+							style="background-color: {themeColor};"
+							onclick={() => {
+								posterImage = null;
+								generatePoster();
+							}}
+						>
+							重新生成
+						</button>
+					</div>
 				{:else}
 					<div class="flex flex-col items-center gap-3">
 						<div

@@ -10,14 +10,18 @@ test("feed attribution prefers the explicit article author and safely falls back
 	assert.equal(escapeXmlText('A&B <C> "D"'), "A&amp;B &lt;C&gt; &quot;D&quot;");
 });
 
-test("Atom author emission uses the explicit-author helper and XML escaping", () => {
-	const source = fs.readFileSync(
-		new URL("../src/pages/atom.xml.ts", import.meta.url),
+test("Atom feed endpoints are removed while RSS remains active", () => {
+	assert.equal(
+		fs.existsSync(new URL("../src/pages/atom.xml.ts", import.meta.url)),
+		false,
+	);
+	assert.equal(
+		fs.existsSync(new URL("../src/pages/atom.astro", import.meta.url)),
+		false,
+	);
+	const rssSource = fs.readFileSync(
+		new URL("../src/pages/rss.xml.ts", import.meta.url),
 		"utf8",
 	);
-	assert.match(
-		source,
-		/escapeXmlText\(getFeedAuthor\(post\.data, profileConfig\.name\)\)/,
-	);
-	assert.doesNotMatch(source, /<name>\$\{profileConfig\.name\}<\/name>/);
+	assert.match(rssSource, /!post\.data\.encrypted/);
 });

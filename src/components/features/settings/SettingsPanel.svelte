@@ -206,8 +206,11 @@ function switchWallpaperMode(newMode: WALLPAPER_MODE) {
 	}
 }
 
-function switchLayout() {
-	currentLayout = currentLayout === "list" ? "grid" : "list";
+function setLayout(targetLayout: "list" | "grid") {
+	if (currentLayout === targetLayout) {
+		return;
+	}
+	currentLayout = targetLayout;
 	localStorage.setItem("postListLayout", currentLayout);
 	sessionStorage.setItem("postListLayout", currentLayout);
 	const event = new CustomEvent("layoutChange", {
@@ -611,10 +614,11 @@ $effect(() => {
 			<div class="flex gap-2">
 				<button
 					aria-label={i18n(I18nKey.postListLayoutList)}
+					aria-pressed={currentLayout === "list"}
 					class="flex-1 btn-regular rounded-md py-2 px-3 flex items-center justify-center gap-2 active:scale-95 transition-all relative overflow-hidden"
 					class:opacity-60={currentLayout !== "list"}
 					class:bg-(--btn-regular-bg-hover)={currentLayout === "list"}
-					onclick={switchLayout}
+					onclick={() => setLayout("list")}
 				>
 					<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
 						<path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h16v2H4z" />
@@ -626,10 +630,11 @@ $effect(() => {
 				</button>
 				<button
 					aria-label={i18n(I18nKey.postListLayoutGrid)}
+					aria-pressed={currentLayout === "grid"}
 					class="flex-1 btn-regular rounded-md py-2 px-3 flex items-center justify-center gap-2 active:scale-95 transition-all relative overflow-hidden"
 					class:opacity-60={currentLayout !== "grid"}
 					class:bg-(--btn-regular-bg-hover)={currentLayout === "grid"}
-					onclick={switchLayout}
+					onclick={() => setLayout("grid")}
 				>
 					<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
 						<path d="M3 3h7v7H3V3zm0 11h7v7H3v-7zm11-11h7v7h-7V3zm0 11h7v7h-7v-7z" />

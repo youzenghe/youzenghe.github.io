@@ -1,7 +1,10 @@
 import { getSortedPosts } from "../../utils/content-utils";
+import { initPostIdMap } from "../../utils/permalink-utils";
+import { getPostUrl } from "../../utils/url-utils";
 
 export async function GET() {
 	const posts = await getSortedPosts();
+	initPostIdMap(posts);
 
 	const allPostsData = posts.map((post) => {
 		const date = new Date(post.data.published);
@@ -13,6 +16,7 @@ export async function GET() {
 			id: post.id,
 			title: post.data.title,
 			date: `${year}-${month}-${day}`,
+			url: getPostUrl(post),
 		};
 	});
 

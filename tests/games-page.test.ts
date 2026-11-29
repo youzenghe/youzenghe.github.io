@@ -50,7 +50,7 @@ test("game links exactly match the supplied cloud-drive destinations",()=>{
 	]);
 });
 test("a shared extraction note is below the cards and distinguishes drive codes from archive passwords",()=>{
-	const page=read('src/pages/games.astro');
+	const page=read('src/pages/games/[...page].astro');
 	assert.ok(page.indexOf('id="game-download-notes"')>page.indexOf('<GameCard'));
 	for(const text of ['点击卡片','网盘','括号','解压密码','忘记','解压缩全能王','解压专家','伪装工具','后缀','教程','提取码','正确密码'])assert.ok(page.includes(text),text);
 	assert.doesNotMatch(page,/保证.*解压|无需.*密码.*破解/);
@@ -102,9 +102,10 @@ test("cards have only a cover and title, not fake links or modal/details UI", ()
 		card,
 		/href=["']#["']|<p\b|<button\b|modal|description|score|status|downloadLink/,
 	);
-	const page = read("src/pages/games.astro");
+	const page = read("src/pages/games/[...page].astro");
 	assert.match(page, /<MainGridLayout/);
 	assert.match(page, /<GameCard/);
+	assert.match(page, /<Pagination[\s\S]*?basePath="\/games\/"/);
 	assert.doesNotMatch(page, /FilterTabs|game-modal/);
 });
 test("game titles use the existing theme-aware text colors",()=>{

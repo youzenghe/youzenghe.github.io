@@ -157,17 +157,28 @@ export function processPostsData(
  */
 export function getCurrentPostId(
 	path: string,
-	allPostsData: { id: string; date: string; title: string }[],
+	allPostsData: { id: string; date: string; title: string; url?: string }[],
 ): string | null {
 	if (!allPostsData || allPostsData.length === 0) {
 		return null;
 	}
-	const decodedPath = decodeURIComponent(path);
+	let decodedPath = path;
+	try {
+		decodedPath = decodeURIComponent(path);
+	} catch {}
 	const normalizedPath = decodedPath.endsWith("/")
 		? decodedPath.slice(0, -1)
 		: decodedPath;
-	const matchedPost = allPostsData.find((post) =>
-		normalizedPath.endsWith(`/${post.id}`),
-	);
+	const matchedPost = allPostsData.find((post) => {
+		if (post.url) {
+			const normalizedUrl = post.url.endsWith("/")
+				? post.url.slice(0, -1)
+				: post.url;
+			if (normalizedPath === normalizedUrl) {
+				return true;
+			}
+		}
+		return normalizedPath.endsWith(`/${post.id}`);
+	});
 	return matchedPost ? matchedPost.id : null;
 }

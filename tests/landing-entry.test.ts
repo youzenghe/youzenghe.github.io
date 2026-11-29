@@ -18,7 +18,7 @@ test('entry homepage is separate from the existing blog homepage',()=>{
 });
 test('entry preserves other destinations and uses only its original local audio',()=>{
   const entry=read('src/entry/landing.html'),script=read('public/js/landing.js');
-  for(const href of ['https://github.com/youzenghe/','pages/about.html','pages/projects.html','rss.xml','services/index.html','https://yzh1019.top/games/chat.html'])assert.ok(entry.includes(`href="${href}"`));
+  for(const href of ['https://github.com/youzenghe/','pages/about.html','pages/projects.html','rss.xml','services/index.html','games/chat.html'])assert.ok(entry.includes(`href="${href}"`));
   assert.match(entry,/data-src="assets\/audio\/bg\.mp3"/);
   assert.doesNotMatch(script,/music\.163\.com|TRUTH_MUSIC_URL/);
   assert.doesNotMatch(entry,/<iframe/);

@@ -6,10 +6,9 @@ import sharp from "sharp";
 
 const read = name => readFileSync(new URL(`../${name}`, import.meta.url));
 
-test("optional widget configuration does not retain the prior owner's personal link", () => {
-	const config = read("src/config/pioConfig.ts").toString();
-	assert.doesNotMatch(config, /github\.com\/aicorein|melodyecho|miku\.top|律回/i);
-	assert.match(config, /https:\/\/github\.com\/youzenghe/);
+test("legacy Pio/Live2D mascot files are completely removed", () => {
+	assert.throws(() => read("src/config/pioConfig.ts"));
+	assert.throws(() => read("public/pio/static/avatar.jpg"));
 });
 
 test("legacy avatar PNG path serves the current supplied avatar exactly", () => {
@@ -19,7 +18,7 @@ test("legacy avatar PNG path serves the current supplied avatar exactly", () => 
 
 test("legacy avatar format variants use the current avatar's dimensions", async () => {
 	const reference = await sharp(read("public/static/profile-avatar-chibi.png")).flatten({background:"#ffffff"}).removeAlpha().raw().toBuffer();
-	for (const name of ["public/static/avatar.jpg", "public/static/avatar.webp", "public/static/avatar.avif", "public/pio/static/avatar.jpg"]) {
+	for (const name of ["public/static/avatar.jpg", "public/static/avatar.webp", "public/static/avatar.avif"]) {
 		const meta = await sharp(read(name)).metadata();
 		assert.equal(meta.width, 256, name);
 		assert.equal(meta.height, 256, name);

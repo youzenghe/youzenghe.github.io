@@ -79,8 +79,8 @@ const initialLayoutClass = defaultLayout === "grid" ? "grid-mode" : "list-mode";
 		container.classList.add("layout-switching");
 
 		if (layout === "grid") {
-			container.classList.remove("list-mode");
-			container.classList.add("grid-mode");
+			container.classList.remove("list-mode", "flex", "flex-col");
+			container.classList.add("grid-mode", "grid", "grid-cols-1", "lg:grid-cols-2", "gap-6");
 
 			const rightSidebar = document.querySelector(
 				".right-sidebar-container",
@@ -94,8 +94,8 @@ const initialLayoutClass = defaultLayout === "grid" ? "grid-mode" : "list-mode";
 				mainGrid.setAttribute("data-layout-mode", "grid");
 			}
 		} else {
-			container.classList.remove("grid-mode");
-			container.classList.add("list-mode");
+			container.classList.remove("grid-mode", "grid", "grid-cols-1", "lg:grid-cols-2", "gap-6");
+			container.classList.add("list-mode", "flex", "flex-col");
 
 			const rightSidebar = document.querySelector(
 				".right-sidebar-container",

@@ -74,9 +74,7 @@ export async function getStaticPaths() {
 }
 
 const { entry } = Astro.props;
-const { Content, headings } = await render(entry);
-
-const { remarkPluginFrontmatter } = await render(entry);
+const { Content, headings, remarkPluginFrontmatter } = await render(entry);
 
 // 处理加密逻辑
 const isEncrypted = !!(entry.data.encrypted && entry.data.password);
@@ -211,6 +209,8 @@ const jsonLd = {
 							src={entry.data.image}
 							basePath={getFileDirFromPath(entry.filePath || "")}
 							class="mb-8 rounded-xl banner-container onload-animation"
+							loading="eager"
+							fetchpriority="high"
 							widths={[640, 1024, 1536, 2048]}
 							sizes="(max-width: 768px) 100vw, (max-width: 1200px) 80vw, 1200px"
 						/>

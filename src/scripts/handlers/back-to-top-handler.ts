@@ -173,7 +173,13 @@ export class BackToTopHandler {
 			return;
 		}
 
-		if (document.body.classList.contains("fullscreen-banner")) {
+		// 仅在标准顶部横幅模式（enable-banner 且非 fullscreen / overlay / none）下随滚动隐藏导航栏
+		if (
+			!document.body.classList.contains("enable-banner") ||
+			document.body.classList.contains("fullscreen-banner") ||
+			document.body.classList.contains("no-banner-mode") ||
+			document.body.classList.contains("wallpaper-transparent")
+		) {
 			this.navbar.classList.remove("navbar-hidden");
 			return;
 		}

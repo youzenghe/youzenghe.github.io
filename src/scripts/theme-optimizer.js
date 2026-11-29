@@ -18,6 +18,7 @@ class ThemeOptimizer {
 		this.visibleBlocks = new Set();
 		this.pendingThemeUpdate = null;
 		this.codeBlockObserver = null;
+		this.swupHooksBound = false;
 
 		// 从配置中获取是否在主题切换时隐藏代码块的设置
 		this.hideCodeBlocksDuringTransition = true; // 默认值为true
@@ -66,7 +67,11 @@ class ThemeOptimizer {
 	setupSwupHooks() {
 		// 设置 Swup 钩子的函数
 		const setupHooks = () => {
+			if (this.swupHooksBound) {
+				return true;
+			}
 			if (window.swup) {
+				this.swupHooksBound = true;
 				// 监听 page:view 事件
 				window.swup.hooks.on("page:view", () => {
 					// 页面切换后重新初始化代码块优化
@@ -254,13 +259,6 @@ class ThemeOptimizer {
 
 		// 监听主题变化
 		this.setupThemeListener();
-
-		// 页面变化时重新观察
-		if (window.swup) {
-			window.swup.hooks.on("page:view", () => {
-				setTimeout(() => this.observeCodeBlocks(), 100);
-			});
-		}
 	}
 
 	observeCodeBlocks() {

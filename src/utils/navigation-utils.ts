@@ -149,93 +149,111 @@ function isSameOrigin(url: string): boolean {
 }
 
 /**
- * 检查网络状态是否为慢速连接
+ * 检查网络状态是否为慢速或省流量连接
  */
 function isSlowConnection(): boolean {
 	const conn = (
-		navigator as unknown as { connection?: { effectiveType: string } }
+		navigator as unknown as {
+			connection?: { effectiveType?: string; saveData?: boolean };
+		}
 	).connection;
 	if (!conn) {
 		return false;
 	}
-	return conn.effectiveType === "2g" || conn.effectiveType === "slow-2g";
+	return (
+		Boolean(conn.saveData) ||
+		conn.effectiveType === "2g" ||
+		conn.effectiveType === "slow-2g"
+	);
 }
 
 /**
  * 初始化链接预加载功能
- * 使用 IntersectionObserver 观察视口内的链接，在进入视野时预加载
+ * 使用悬停/触摸意图预加载（替代全视口批量抓取，避免抢占首屏图片/字体带宽，同时点击瞬开）
  */
 export function initLinkPreloading(): void {
-	// 如果 Swup 不可用或用户偏好减少动画，不进行预加载
-	if (!isSwupReady() || isSlowConnection()) {
+	if (typeof window === "undefined" || isSlowConnection()) {
 		return;
 	}
-
-	// 检查用户是否偏好减少动画
-	if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+	if ((window as unknown as { __linkPreloadBound?: boolean }).__linkPreloadBound) {
 		return;
 	}
+	(window as unknown as { __linkPreloadBound?: boolean }).__linkPreloadBound = true;
 
-	// 已预加载的 URL 集合，避免重复预加载
 	const preloadedUrls = new Set<string>();
+	let hoverTimer: ReturnType<typeof setTimeout> | undefined;
 
-	const observer = new IntersectionObserver(
-		(entries) => {
-			entries.forEach((entry) => {
-				if (entry.isIntersecting) {
-					const link = entry.target as HTMLAnchorElement;
-					const href = link.href;
-
-					// 检查是否有效、是否同源、是否已预加载、是否当前页面
-					if (
-						href &&
-						isSameOrigin(href) &&
-						!preloadedUrls.has(href) &&
-						href !== window.location.href &&
-						!href.includes("#")
-					) {
-						preloadedUrls.add(href);
-
-						// 使用 requestIdleCallback 在空闲时预加载
-						if ("requestIdleCallback" in window) {
-							requestIdleCallback(() => preloadPage(href), {
-								timeout: 2000,
-							});
-						} else {
-							setTimeout(() => preloadPage(href), 100);
-						}
-					}
-				}
-			});
-		},
-		{
-			rootMargin: "200px",
-		},
-	);
-
-	// 观察所有内部链接
-	const observeLinks = () => {
-		document
-			.querySelectorAll('a[href^="/"], a[href^="./"], a[href^="../"]')
-			.forEach((link) => {
-				observer.observe(link);
-			});
+	const shouldPrefetch = (link: HTMLAnchorElement | null): string | null => {
+		if (!link || !link.href || link.target === "_blank" || link.hasAttribute("download")) {
+			return null;
+		}
+		if ("noInstant" in link.dataset || link.hasAttribute("data-no-swup")) {
+			return null;
+		}
+		if (!isSameOrigin(link.href)) {
+			return null;
+		}
+		const parsed = new URL(link.href, window.location.origin);
+		if (
+			parsed.pathname === window.location.pathname &&
+			parsed.search === window.location.search
+		) {
+			return null;
+		}
+		// 仅预加载页面路由，不预加载音视频/压缩包/图片等二进制大文件
+		if (/\.(?:mp3|m4a|wav|ogg|png|jpe?g|webp|avif|gif|pdf|zip|xml|json)$/i.test(parsed.pathname)) {
+			return null;
+		}
+		return parsed.href;
 	};
 
-	// 初始观察
-	observeLinks();
+	const triggerPreload = (href: string) => {
+		if (preloadedUrls.has(href)) {
+			return;
+		}
+		preloadedUrls.add(href);
+		if (isSwupReady() && window.swup?.preload) {
+			preloadPage(href);
+		} else if (document.createElement("link").relList?.supports?.("prefetch")) {
+			const linkEl = document.createElement("link");
+			linkEl.rel = "prefetch";
+			linkEl.as = "document";
+			linkEl.href = href;
+			document.head.appendChild(linkEl);
+		}
+	};
 
-	// 页面切换后重新观察（Swup 会替换 main 容器内容）
-	const mainContainer = document.querySelector("main");
-	if (mainContainer) {
-		const mutationObserver = new MutationObserver(() => {
-			observeLinks();
-		});
-		mutationObserver.observe(mainContainer, {
-			childList: true,
-			subtree: true,
-		});
-	}
+	document.addEventListener(
+		"mouseover",
+		(event) => {
+			const target = event.target as HTMLElement | null;
+			const link = target?.closest?.("a[href]") as HTMLAnchorElement | null;
+			const href = shouldPrefetch(link);
+			if (!href) return;
+			clearTimeout(hoverTimer);
+			hoverTimer = setTimeout(() => triggerPreload(href), 65);
+		},
+		{ passive: true },
+	);
+
+	document.addEventListener(
+		"mouseout",
+		() => {
+			clearTimeout(hoverTimer);
+		},
+		{ passive: true },
+	);
+
+	document.addEventListener(
+		"touchstart",
+		(event) => {
+			const target = event.target as HTMLElement | null;
+			const link = target?.closest?.("a[href]") as HTMLAnchorElement | null;
+			const href = shouldPrefetch(link);
+			if (href) triggerPreload(href);
+		},
+		{ passive: true },
+	);
 }
 
 /**

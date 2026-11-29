@@ -41,6 +41,7 @@ export default defineConfig({
 		{
 			name: "JetBrains Mono",
 			cssVariable: "--font-jetbrains-mono",
+			display: "swap",
 			provider: fontProviders.local(),
 			options: {
 				variants: [
@@ -60,6 +61,7 @@ export default defineConfig({
 		{
 			name: "ZenMaruGothic-Medium",
 			cssVariable: "--font-body",
+			display: "swap",
 			provider: fontProviders.local(),
 			options: {
 				variants: [
@@ -79,6 +81,7 @@ export default defineConfig({
 		{
 			name: "LXGW WenKai",
 			cssVariable: "--font-cjk",
+			display: "swap",
 			unicodeRange: ["U+2E80-9FFF", "U+F900-FAFF", "U+FF00-FFEF"],
 			provider: fontProviders.local(),
 			options: {

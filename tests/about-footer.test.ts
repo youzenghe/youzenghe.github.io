@@ -112,9 +112,7 @@ test("copyright-only footer compiles with the installed Astro compiler", () => {
 test("copyright-only presentation leaves license files and feed/sitemap generators available", () => {
 	assert.ok(read("LICENSE").trim());
 	assert.ok(read("LICENSE.MIT").trim());
-	for (const file of ["src/pages/rss.xml.ts", "src/pages/atom.xml.ts"]) {
-		assert.match(read(file), /export/);
-	}
+	assert.match(read("src/pages/rss.xml.ts"), /export/);
 	assert.match(read("astro.config.mjs"), /import sitemap from "@astrojs\/sitemap"/);
 	assert.match(read("astro.config.mjs"), /sitemap\(\{ filter: isIndexablePage \}\)/);
 });

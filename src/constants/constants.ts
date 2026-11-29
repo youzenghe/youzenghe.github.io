@@ -1,5 +1,6 @@
 export const PAGE_SIZE = 5;
 export const ALBUM_PAGE_SIZE = 10;
+export const GAME_PAGE_SIZE = 6;
 export const BLOG_HOME_PATH = "/blog/";
 
 export const LIGHT_MODE = "light",

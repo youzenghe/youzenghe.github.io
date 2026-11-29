@@ -19,7 +19,7 @@ const markdownParser = new MarkdownIt();
 
 // get dynamic import of images as a map collection
 const imagesGlob = import.meta.glob<{ default: ImageMetadata }>(
-	"/src/content/**/*.{jpeg,jpg,png,gif,webp}", // include posts and assets
+	"/src/content/**/*.{jpeg,jpg,png,gif,webp,avif}", // include posts and assets
 );
 
 export async function GET(context: APIContext) {
@@ -28,7 +28,9 @@ export async function GET(context: APIContext) {
 	}
 
 	// Use the same ordering as site listing (pinned first, then by published desc)
-	const posts = (await getSortedPosts()).filter((post) => !post.data.encrypted);
+	const posts = (await getSortedPosts()).filter(
+		(post) => !post.data.encrypted && !post.data.password,
+	);
 
 	// 初始化文章 ID 映射（用于 permalink 功能）
 	initPostIdMap(posts);
@@ -50,14 +52,24 @@ export async function GET(context: APIContext) {
 			}
 			// node-html-parser keeps href values URL-encoded, but
 			// import.meta.glob keys match actual filesystem paths (decoded)
-			const src = decodeURIComponent(rawSrc);
+			let src = rawSrc;
+			try {
+				src = decodeURIComponent(rawSrc);
+			} catch {
+				src = rawSrc;
+			}
+
+			if (
+				src.startsWith("data:") ||
+				src.startsWith("blob:") ||
+				src.startsWith("http://") ||
+				src.startsWith("https://")
+			) {
+				continue;
+			}
 
 			// Handle content-relative images and convert them to built _astro paths
-			if (
-				src.startsWith("./") ||
-				src.startsWith("../") ||
-				(!src.startsWith("http") && !src.startsWith("/"))
-			) {
+			if (src.startsWith("./") || src.startsWith("../") || !src.startsWith("/")) {
 				const importPath = resolvePostContentImageImportPath(post, src);
 				if (!importPath) {
 					continue;

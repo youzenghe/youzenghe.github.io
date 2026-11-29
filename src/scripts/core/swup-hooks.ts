@@ -82,6 +82,14 @@ export class SwupHooksManager {
 		this.updatePageOverlay();
 	}
 
+	private extractPathname(targetUrl: string): string {
+		try {
+			return new URL(targetUrl, window.location.origin).pathname;
+		} catch {
+			return targetUrl.split(/[?#]/)[0] || "/";
+		}
+	}
+
 	private registerScrollTopHook(): void {
 		const hooks = window.swup!.hooks as {
 			on: (event: string, handler: (...args: unknown[]) => void) => void;
@@ -103,7 +111,10 @@ export class SwupHooksManager {
 			"scroll:top",
 			(visit: VisitObject, args: { options?: ScrollIntoViewOptions }) => {
 				const isFullscreen = this.getCurrentWallpaperMode() === "fullscreen";
-				const isHomePage = pathsEqual(visit.to.url, url(BLOG_HOME_PATH));
+				const isHomePage = pathsEqual(
+					this.extractPathname(visit.to.url),
+					url(BLOG_HOME_PATH),
+				);
 				if (isFullscreen && !isHomePage) {
 					const mainGrid = this.getCachedElement("#main-grid") as HTMLElement | null;
 					if (mainGrid) {
@@ -197,7 +208,10 @@ export class SwupHooksManager {
 			this.handlers.cleanupFancybox?.();
 
 			// 处理页面状态
-			const isHomePage = pathsEqual(visit.to.url, url(BLOG_HOME_PATH));
+			const isHomePage = pathsEqual(
+				this.extractPathname(visit.to.url),
+				url(BLOG_HOME_PATH),
+			);
 			this.handleBodyClass(isHomePage);
 			this.handleBannerTextVisibility(isHomePage);
 			this.handleNavbarState(isHomePage);
@@ -493,7 +507,7 @@ export class SwupHooksManager {
 	}
 
 	private ensureNavbarVisibleForFullscreen(): void {
-		if (this.getCurrentWallpaperMode() !== "fullscreen") {
+		if (this.getCurrentWallpaperMode() === "banner") {
 			return;
 		}
 		const navbarWrapper = this.getCachedElement(
@@ -517,7 +531,7 @@ export class SwupHooksManager {
 		}
 
 		const isHome = dataEl.dataset.isHome === "true";
-		const mode = dataEl.dataset.wallpaperMode || "";
+		const mode = this.getCurrentWallpaperMode() || dataEl.dataset.wallpaperMode || "";
 		const isBannerMode = mode === "banner" || mode === "fullscreen";
 
 		if (isHome || !isBannerMode) {

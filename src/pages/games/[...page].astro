@@ -1,17 +1,33 @@
 ---
-import { PageHeader } from "@components/features/page-header";
+import Pagination from "@components/control/Pagination.astro";
 import GameCard from "@components/features/games/GameCard.astro";
+import { PageHeader } from "@components/features/page-header";
 import MainGridLayout from "@layouts/MainGridLayout.astro";
-import { games } from "../data/games";
+import type { GetStaticPaths, Page } from "astro";
+
+import { GAME_PAGE_SIZE } from "../../constants/constants";
+import { games } from "../../data/games";
+import type { Game } from "../../types/game";
+
+export const getStaticPaths = (async ({ paginate }) => {
+	return paginate(games, { pageSize: GAME_PAGE_SIZE });
+}) satisfies GetStaticPaths;
+
+interface Props {
+	page: Page<Game>;
+}
+
+const { page } = Astro.props;
+const pageGames = page.data;
 ---
 <MainGridLayout title="游戏">
 	<script>
-		import("../scripts/right-sidebar-layout.js");
+		import("../../scripts/right-sidebar-layout.js");
 	</script>
 	<div class="card-base px-6 sm:px-9 py-6 w-full">
 		<PageHeader title="游戏" />
 		<div id="games-grid" class="games-grid">
-			{games.map(game => <GameCard game={game} />)}
+			{pageGames.map(game => <GameCard game={game} />)}
 		</div>
 		<section id="game-download-notes" class="game-download-notes" aria-labelledby="game-download-heading">
 			<h2 id="game-download-heading" class="text-lg font-bold text-90">下载与解压</h2>
@@ -21,6 +37,11 @@ import { games } from "../data/games";
 			<p>部分文件后缀需要使用伪装工具转换，大家可以根据后缀自行搜索对应教程。</p>
 		</section>
 	</div>
+	<Pagination
+		class="mx-auto mt-4 onload-animation"
+		page={page}
+		basePath="/games/"
+	/>
 </MainGridLayout>
 
 <style>

@@ -7,14 +7,11 @@ https://:version.:project.pages.dev/*
 /robots.txt
   Cache-Control: public, max-age=0, must-revalidate
 
-/sitemap-*.xml
+/sitemap.xml
   Cache-Control: public, max-age=0, must-revalidate
 
-/atom.xml
+/sitemap-*.xml
   Cache-Control: public, max-age=0, must-revalidate
-  Access-Control-Allow-Origin: *
-  Access-Control-Allow-Methods: GET
-  Access-Control-Max-Age: 86400
 
 /rss
   Cache-Control: public, max-age=0, must-revalidate
@@ -36,13 +33,25 @@ https://:version.:project.pages.dev/*
   ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
 
-/pio/*
-  ! Cache-Control
-  Cache-Control: public, max-age=31536000, immutable
-
 /images/*
   ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
+
+/favicon/*
+  ! Cache-Control
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+
+/static/*
+  ! Cache-Control
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+
+/css/*
+  ! Cache-Control
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/js/*
+  ! Cache-Control
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
 /*.woff2
   ! Cache-Control

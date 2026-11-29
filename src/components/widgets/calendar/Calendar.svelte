@@ -61,6 +61,9 @@ let currentYear = $state(new Date().getFullYear());
 let currentMonth = $state(new Date().getMonth());
 let selectedDateKey: string | null = $state(null);
 let currentView: "day" | "month" | "year" = $state("day");
+let currentPath = $state(
+	typeof window !== "undefined" ? window.location.pathname : "",
+);
 
 // Today's date (reactive, updates at midnight)
 let todayYear = $state(new Date().getFullYear());
@@ -106,8 +109,25 @@ const cells = $derived(
 );
 
 const currentPostId = $derived(
-	getCurrentPostId(window.location.pathname, allPostsData),
+	getCurrentPostId(currentPath, allPostsData),
 );
+
+function syncCalendarToCurrentPath() {
+	if (typeof window === "undefined") {
+		return;
+	}
+	currentPath = window.location.pathname;
+	const matchedId = getCurrentPostId(currentPath, allPostsData);
+	if (matchedId) {
+		const matchedPost = allPostsData.find((p) => p.id === matchedId);
+		if (matchedPost) {
+			const [y, m] = matchedPost.date.split("-");
+			currentYear = Number.parseInt(y, 10);
+			currentMonth = Number.parseInt(m, 10) - 1;
+			selectedDateKey = null;
+		}
+	}
+}
 
 const displayedPosts = $derived(
 	(() => {
@@ -131,20 +151,7 @@ async function fetchCalendarData() {
 			postsByMonth = processed.postsByMonth;
 			stats = processed.stats;
 
-			const currentPostIdValue = getCurrentPostId(
-				window.location.pathname,
-				allPostsData,
-			);
-			if (currentPostIdValue) {
-				const matchedPost = allPostsData.find(
-					(p) => p.id === currentPostIdValue,
-				);
-				if (matchedPost) {
-					const [y, m] = matchedPost.date.split("-");
-					currentYear = Number.parseInt(y, 10);
-					currentMonth = Number.parseInt(m, 10) - 1;
-				}
-			}
+			syncCalendarToCurrentPath();
 		}
 	} catch (error) {
 		console.error("Failed to fetch calendar data:", error);
@@ -221,14 +228,23 @@ onMount(() => {
 	fetchCalendarData();
 	dateCheckInterval = setInterval(updateTodayDate, 60000);
 	const checkVisible = () => { if (!document.hidden) updateTodayDate(); };
+	const handleNavigation = () => syncCalendarToCurrentPath();
 	window.addEventListener("focus", updateTodayDate);
 	window.addEventListener("pageshow", updateTodayDate);
+	window.addEventListener("popstate", handleNavigation);
 	document.addEventListener("visibilitychange", checkVisible);
+	document.addEventListener("swup:page:view", handleNavigation);
+	document.addEventListener("swup:content:replace", handleNavigation);
+	document.addEventListener("astro:page-load", handleNavigation);
 
 	return () => {
 		window.removeEventListener("focus", updateTodayDate);
 		window.removeEventListener("pageshow", updateTodayDate);
+		window.removeEventListener("popstate", handleNavigation);
 		document.removeEventListener("visibilitychange", checkVisible);
+		document.removeEventListener("swup:page:view", handleNavigation);
+		document.removeEventListener("swup:content:replace", handleNavigation);
+		document.removeEventListener("astro:page-load", handleNavigation);
 		if (dateCheckInterval) {
 			clearInterval(dateCheckInterval);
 		}
@@ -322,7 +338,7 @@ onMount(() => {
 						{@const [, m, d] = post.date.split("-")}
 						{@const dateStr = `${parseInt(m)}-${parseInt(d)}`}
 						<a
-							href="/posts/{post.id}/"
+							href={post.url || `/posts/${post.id}/`}
 							class="flex items-center justify-between text-sm transition-colors px-2 py-2 rounded-lg group border border-transparent
 								{isCurrentPost
 								? 'bg-[var(--primary)]/10 text-[var(--primary)] border-[var(--primary)]/10'

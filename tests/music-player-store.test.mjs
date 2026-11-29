@@ -192,12 +192,19 @@ test("media preload failure does not start unrelated playback or erase the song 
 	store.destroy();
 });
 
-test("media load timeout stops the spinner", async () => {
+test("media load timeout stops the spinner during active playback load", async () => {
 	const { store, advance } = harness();
 	await store.initialize();
+	// Passive initial load should not lock the play button or trigger a timeout error
+	assert.equal(store.getState().isLoading, false);
 	await advance(60_000);
 	assert.equal(store.getState().isLoading, false);
-	assert.equal(store.getState().showError, false);
+	assert.equal(store.getState().errorMessage, "");
+	// Active track load should still time out and clear the spinner
+	store.playIndex(0);
+	assert.equal(store.getState().isLoading, true);
+	await advance(60_000);
+	assert.equal(store.getState().isLoading, false);
 	assert.ok(store.getState().errorMessage);
 	store.destroy();
 });

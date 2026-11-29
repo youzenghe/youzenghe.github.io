@@ -13,16 +13,24 @@ function getPostListLayout() {
 	return isLayoutSwitchEnabled() ? (localStorage.getItem("postListLayout") || "list") : "list";
 }
 
-function initPageLayout(pageType) {
-	// 获取布局配置
-	const defaultPostListLayout = getPostListLayout();
+let listenersBound = false;
 
-	// 如果默认布局是网格模式，则隐藏右侧边栏
-	if (defaultPostListLayout === "grid") {
+function syncRightSidebarLayout() {
+	const currentLayout = getPostListLayout();
+	if (currentLayout === "grid") {
 		hideRightSidebar();
 	} else {
 		showRightSidebar();
 	}
+}
+
+function initPageLayout(_pageType) {
+	syncRightSidebarLayout();
+
+	if (listenersBound) {
+		return;
+	}
+	listenersBound = true;
 
 	// 监听布局切换事件
 	window.addEventListener("layoutChange", (event) => {
@@ -47,26 +55,15 @@ function initPageLayout(pageType) {
 
 	// 监听页面导航事件
 	document.addEventListener("astro:page-load", () => {
-		setTimeout(() => {
-			const currentLayout = getPostListLayout();
-			if (currentLayout === "grid") {
-				hideRightSidebar();
-			} else {
-				showRightSidebar();
-			}
-		}, 100);
+		setTimeout(syncRightSidebarLayout, 100);
 	});
 
-	// 监听SWUP导航事件
-	document.addEventListener("swup:contentReplaced", () => {
-		setTimeout(() => {
-			const currentLayout = getPostListLayout();
-			if (currentLayout === "grid") {
-				hideRightSidebar();
-			} else {
-				showRightSidebar();
-			}
-		}, 100);
+	// 监听 Swup v4 导航事件
+	document.addEventListener("swup:content:replace", () => {
+		setTimeout(syncRightSidebarLayout, 100);
+	});
+	document.addEventListener("swup:page:view", () => {
+		setTimeout(syncRightSidebarLayout, 100);
 	});
 }
 
