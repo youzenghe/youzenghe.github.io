@@ -133,7 +133,7 @@ test("Pagefind loading coalesces imports and configures the configured base URL"
 	imported.resolve(engine);
 	assert.equal(await first, engine);
 	assert.equal(await load(), engine);
-	assert.deepEqual(paths, ["/blog/pagefind/pagefind.js"]);
+	assert.deepEqual(paths, ["/blog/pagefind/v2/pagefind.js"]);
 	assert.deepEqual(settings, [{ excerptLength: 20 }]);
 });
 

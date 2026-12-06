@@ -6,14 +6,6 @@ import type { SiteConfig } from "../types/config";
 import type { widgetManager } from "./widget-manager";
 
 /**
- * Banner 图片配置
- */
-export interface BannerImages {
-	desktop: string | string[];
-	mobile: string | string[];
-}
-
-/**
  * 布局配置接口
  */
 export interface GridLayoutConfig {
@@ -191,37 +183,6 @@ export function calculateGridLayout(
 		tabletAnySidebar,
 		initialRightSidebarHidden,
 		desktopMainPos,
-	};
-}
-
-/**
- * 获取 Banner 图片
- */
-export async function getBannerImages(
-	siteConfig: SiteConfig,
-): Promise<BannerImages> {
-	const bannerSrc = siteConfig.banner.src;
-
-
-	if (
-		typeof bannerSrc === "object" &&
-		bannerSrc !== null &&
-		!Array.isArray(bannerSrc) &&
-		("desktop" in bannerSrc || "mobile" in bannerSrc)
-	) {
-		const srcObj = bannerSrc as {
-			desktop?: string | string[];
-			mobile?: string | string[];
-		};
-		return {
-			desktop: srcObj.desktop || srcObj.mobile || "",
-			mobile: srcObj.mobile || srcObj.desktop || "",
-		};
-	}
-	// 如果是字符串或字符串数组，同时用于桌面端和移动端
-	return {
-		desktop: bannerSrc as string | string[],
-		mobile: bannerSrc as string | string[],
 	};
 }
 

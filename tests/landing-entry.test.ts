@@ -12,7 +12,10 @@ test('entry homepage is separate from the existing blog homepage',()=>{
   assert.ok(read('src/pages/blog/[...page].astro').includes('getSortedPosts'));
   assert.ok(!fs.existsSync(new URL('src/pages/[...page].astro',root)));
   const entry=read('src/entry/landing.html');
-  assert.match(entry,/href="pages\/blog\.html"/);
+  const blogEntry=entry.match(/href="(\/blog\/\?release=[^"]+)" class="entry" data-blog-entry/);
+  assert.ok(blogEntry);
+  assert.ok(entry.includes('rel="prefetch" as="document" href="'+blogEntry[1]+'"'));
+  assert.match(read('public/js/landing.js'),/querySelector\('\[data-blog-entry\]'\)/);
   assert.doesNotMatch(entry,/个人致敬|非官方/);
   for(const id of ['piano-toggle','music-toggle','desk-audio','about-open','services-open','terminal-open'])assert.ok(entry.includes(`id="${id}"`));
 });

@@ -4,7 +4,7 @@
  */
 
 import { pathsEqual, url } from "../../utils/url-utils";
-import { BLOG_HOME_PATH } from "../../constants/constants";
+import { BLOG_HOME_PATH, DEFAULT_THEME } from "../../constants/constants";
 import type { FancyboxHandler } from "../handlers/fancybox-handler";
 import type { ScrollHandler } from "../handlers/scroll-handler";
 import {
@@ -73,6 +73,9 @@ export class SwupHooksManager {
 		if (!window.swup) {
 			return;
 		}
+		window.swup.hooks.before("fetch:request", (_visit, { options }) => {
+			options.cache = "reload";
+		});
 		this.registerScrollTopHook();
 		this.registerLinkClickHook();
 		this.registerContentReplaceHook();
@@ -656,7 +659,7 @@ export class SwupHooksManager {
 	private syncThemeState(): void {
 		const storedTheme =
 			localStorage.getItem(THEME_CONFIG.themeStorageKey) ||
-			THEME_CONFIG.lightMode;
+			DEFAULT_THEME;
 		const isDark = storedTheme === THEME_CONFIG.darkMode;
 		const expectedTheme = isDark
 			? THEME_CONFIG.darkExpressiveTheme

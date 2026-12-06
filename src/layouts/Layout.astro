@@ -23,6 +23,7 @@ import "../styles/accessibility.css";
 
 // 导入新提取的 Head 组件
 import HeadTags from "./partials/HeadTags.astro";
+import browserPreferencesScript from "../scripts/refresh-browser-preferences.js?raw";
 
 interface Props {
 	title?: string;
@@ -143,6 +144,7 @@ const bannerOffset =
 	lang={siteLang}
 	class="bg-(--page-bg) text-[16px]"
 	data-overlayscrollbars-initialize
+	data-wallpaper-mode={siteConfig.wallpaperMode.defaultMode}
 	data-waves-config-enabled={siteConfig.banner?.waves?.enable ? "true" : "false"}
 	data-banner-title-config-enabled={siteConfig.banner?.homeText?.enable ? "true" : "false"}
 	data-post-list-layout-enabled={siteConfig.postListLayout?.enable ? "true" : "false"}
@@ -155,6 +157,7 @@ const bannerOffset =
 			@layer properties, theme, base, components, utilities;
 		</style>
 		<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'" />
+		<script is:inline data-swup-ignore-script data-preferences-reset set:html={browserPreferencesScript} />
 		<InitialBackground />
 		<Font cssVariable="--font-body" preload />
 		<Font cssVariable="--font-cjk" />

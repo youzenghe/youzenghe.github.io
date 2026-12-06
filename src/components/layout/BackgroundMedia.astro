@@ -1,0 +1,73 @@
+---
+import { backgroundMediaConfig } from "../../config/backgroundWallpaper";
+
+interface Props {
+	id?: string;
+	slotName: "banner" | "overlay";
+	position?: "top" | "center" | "bottom";
+}
+
+const { id, slotName, position = "center" } = Astro.props;
+const style = {
+	"--background-position": position,
+	"--background-poster": 'url("' + backgroundMediaConfig.poster + '")',
+	"--background-desktop-image": 'url("' + backgroundMediaConfig.desktopImage + '")',
+	"--background-mobile-image": 'url("' + backgroundMediaConfig.mobileImage + '")',
+};
+---
+
+<div id={id} data-background-video-slot={slotName} aria-hidden="true" style={style}></div>
+
+<style is:global>
+	[data-background-video-slot] {
+		display: none;
+		position: absolute;
+		inset: 0;
+		overflow: hidden;
+		pointer-events: none;
+		background: var(--background-desktop-image) var(--background-position) / cover no-repeat;
+	}
+
+	html:is([data-wallpaper-mode="banner"], [data-wallpaper-mode="fullscreen"])
+		[data-background-video-slot="banner"],
+	html[data-wallpaper-mode="overlay"] [data-background-video-slot="overlay"] {
+		display: block;
+	}
+
+	html[data-background-video-motion="true"]:is([data-wallpaper-mode="banner"], [data-wallpaper-mode="fullscreen"])
+		[data-background-video-slot="banner"],
+	html[data-background-video-motion="true"][data-wallpaper-mode="overlay"]
+		[data-background-video-slot="overlay"] {
+		background-image: var(--background-poster);
+	}
+
+	[data-background-video-slot] video {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		object-position: var(--background-position);
+		opacity: 0;
+		transition: opacity 0.35s ease-out;
+	}
+
+	[data-background-video-slot] video[data-background-video-ready] {
+		opacity: 1;
+	}
+
+	@media (width < 1280px) {
+		html .mobile-hide-banner [data-background-video-slot="banner"] {
+			display: none;
+		}
+	}
+
+	@media (max-width: 768px), (hover: none) and (pointer: coarse) {
+		html [data-background-video-slot] {
+			background-image: var(--background-mobile-image);
+		}
+	}
+</style>
+
+<script>
+	import "../../scripts/background-video";
+</script>

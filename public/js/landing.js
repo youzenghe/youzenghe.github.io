@@ -34,7 +34,7 @@ const sayoriImg = document.getElementById('sayori-img');
 
 const reduceMotionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
 const coarsePointerQuery = window.matchMedia?.('(pointer: coarse)');
-const BLOG_URL = 'pages/blog.html';
+const BLOG_URL = document.querySelector('[data-blog-entry]')?.getAttribute('href') ?? 'pages/blog.html';
 const TRANSITION = {
   collapseMs: 4200,
   restoreMs: 5200,

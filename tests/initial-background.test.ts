@@ -2,111 +2,93 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import vm from "node:vm";
-import { BackgroundRotation } from "../src/utils/navigation-background.ts";
 
-test("initial background seed chooses before deferred modules and shares one selection", async () => {
+function seedVideoBackground({
+	mode,
+	width = 1440,
+	touch = false,
+	reducedMotion = false,
+	saveData = false,
+	pathname = "/blog/",
+}: {
+	mode: string;
+	width?: number;
+	touch?: boolean;
+	reducedMotion?: boolean;
+	saveData?: boolean;
+	pathname?: string;
+}) {
 	const source = readFileSync(
 		new URL("../src/scripts/initial-background.js", import.meta.url),
 		"utf8",
 	);
-	const stored = new Map([["navigation-background-desktop", "/a.webp"]]);
+	const dataset: Record<string, string> = {};
+	const preloaded: string[] = [];
+	const mobileQuery = "(max-width: 768px), (hover: none) and (pointer: coarse)";
+	const media = new Map([
+		["(max-width: 768px)", width <= 768],
+		[mobileQuery, width <= 768 || touch],
+		["(min-width: 1280px)", width >= 1280],
+		["(prefers-reduced-motion: reduce)", reducedMotion],
+	]);
 	const window = {
-		matchMedia: () => ({ matches: false }),
-		sessionStorage: {
-			getItem: (k: string) => stored.get(k),
-			setItem: (k: string, v: string) => stored.set(k, v),
-		},
-	};
-	const sandbox = {
-		window,
-		Math: { random: () => 0, floor: Math.floor },
-		document: {
-			currentScript: {
-				dataset: {
-					pools: JSON.stringify({
-						desktop: ["/a.webp", "/b.webp"],
-						mobile: ["/m.webp"],
-					}),
-				},
-			},
-		},
-	};
-	vm.runInNewContext(source, sandbox);
-	assert.equal((window as any).__navigationBackground.url, "/b.webp");
-	assert.equal((window as any).__navigationBackground.device, "desktop");
-	assert.equal(stored.get("navigation-background-desktop"), "/b.webp");
-	vm.runInNewContext(source, sandbox);
-	assert.equal((window as any).__navigationBackground.url, "/b.webp");
-});
-
-test("mobile initial seed works when browser storage is unavailable", () => {
-	const source = readFileSync(
-		new URL("../src/scripts/initial-background.js", import.meta.url),
-		"utf8",
-	);
-	const window = {
-		matchMedia: () => ({ matches: true }),
-		sessionStorage: {
-			getItem() {
-				throw new Error("Storage denied");
-			},
-			setItem() {
-				throw new Error("Storage denied");
-			},
-		},
+		matchMedia: (query: string) => ({ matches: media.get(query) ?? false }),
+		location: { pathname },
+		navigator: { connection: { saveData } },
+		localStorage: { getItem: () => mode },
 	};
 	vm.runInNewContext(source, {
 		window,
-		Math: { random: () => 0.9, floor: Math.floor },
 		document: {
+			documentElement: { dataset },
 			currentScript: {
 				dataset: {
-					pools: JSON.stringify({
-						desktop: ["/a.webp"],
-						mobile: ["/m.webp", "/n.webp"],
-					}),
+					defaultWallpaperMode: "fullscreen",
+					wallpaperEnabled: "true",
+					blogHomePath: "/blog/",
+					videoPoster: "/poster.webp",
+					videoFallback: "/clear.webp",
+					mobileImage: "/mobile.webp",
+					mobileQuery,
 				},
 			},
+			createElement: () => ({}),
+			head: { appendChild: (link: { href: string }) => preloaded.push(link.href) },
 		},
 	});
-	assert.equal((window as any).__navigationBackground.url, "/n.webp");
-	assert.equal((window as any).__navigationBackground.device, "mobile");
+	return { dataset, preloaded };
+}
+
+test("all desktop wallpaper modes with motion preload the video poster", () => {
+	for (const mode of ["banner", "fullscreen", "overlay"]) {
+		const { dataset, preloaded } = seedVideoBackground({ mode });
+		assert.equal(dataset.wallpaperMode, mode);
+		assert.equal(dataset.backgroundVideoMotion, "true");
+		assert.deepEqual(preloaded, ["/poster.webp"]);
+	}
 });
 
-test("rotation adopts a valid seeded image without loading or replacing it", async () => {
-	const loaded: string[] = [],
-		applied: string[] = [];
-	const rotation = new BackgroundRotation(
-		{ desktop: ["/a.webp", "/b.webp"], mobile: ["/m.webp"] },
-		async (url) => {
-			loaded.push(url);
-		},
-		(url) => applied.push(url),
-		{},
-		() => 0,
-	);
-	assert.equal(rotation.adopt("/b.webp", "desktop"), true);
-	assert.deepEqual(loaded, []);
-	assert.deepEqual(applied, ["/b.webp"]);
-	assert.equal(await rotation.rotate("desktop"), true);
-	assert.deepEqual(loaded, ["/a.webp"]);
-	assert.equal(rotation.adopt("https://bad/image.webp", "desktop"), false);
+test("desktop static playback preferences prioritize the clear background", () => {
+	for (const preference of [{ reducedMotion: true }, { saveData: true }]) {
+		const { dataset, preloaded } = seedVideoBackground({ mode: "banner", ...preference });
+		assert.equal(dataset.backgroundVideoMotion, "false");
+		assert.deepEqual(preloaded, ["/clear.webp"]);
+	}
 });
 
-test("script-enabled picture has no fixed initial image URL", () => {
-	const source = readFileSync(
-		new URL(
-			"../src/components/layout/NavigationBackground.astro",
-			import.meta.url,
-		),
-		"utf8",
-	);
-	const scripted = source.replace(/<noscript>[\s\S]*?<\/noscript>/g, "");
-	assert.doesNotMatch(scripted, /src=\{pools\.|srcset=\{pools\./);
-	assert.match(source, /<noscript>/);
-	const layout = readFileSync(
-		new URL("../src/layouts/Layout.astro", import.meta.url),
-		"utf8",
-	);
-	assert.match(layout, /InitialBackground/);
+test("mobile uses the single static image at the shared breakpoint", () => {
+	for (const device of [{ width: 768 }, { width: 844, touch: true }]) {
+		const { dataset, preloaded } = seedVideoBackground({ mode: "fullscreen", ...device });
+		assert.equal(dataset.backgroundVideoMotion, "false");
+		assert.deepEqual(preloaded, ["/mobile.webp"]);
+	}
+});
+
+test("the hidden fullscreen banner on a narrow article preloads no background", () => {
+	const { preloaded } = seedVideoBackground({ mode: "fullscreen", width: 1000, pathname: "/posts/x/" });
+	assert.deepEqual(preloaded, []);
+});
+
+test("none preloads no background", () => {
+	assert.deepEqual(seedVideoBackground({ mode: "none" }).preloaded, []);
 });

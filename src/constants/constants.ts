@@ -5,7 +5,7 @@ export const BLOG_HOME_PATH = "/blog/";
 
 export const LIGHT_MODE = "light",
 	DARK_MODE = "dark";
-export const DEFAULT_THEME = LIGHT_MODE;
+export const DEFAULT_THEME = DARK_MODE;
 
 // Banner height unit: vh
 export const BANNER_HEIGHT = 35;

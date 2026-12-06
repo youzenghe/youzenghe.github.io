@@ -1,5 +1,5 @@
 import type { SiteConfig } from "../types/config";
-import backgroundPool from "../data/background-pool.json";
+import { backgroundMediaConfig } from "./backgroundWallpaper";
 
 // 定义站点语言
 const SITE_LANG = "zh_CN"; // 语言代码，例如：'en', 'zh_CN', 'ja' 等。
@@ -98,19 +98,12 @@ export const siteConfig: SiteConfig = {
 	},
 
 	banner: {
-		// 支持单张图片或图片数组，当数组长度 > 1 时自动启用轮播
 		src: {
-			desktop: backgroundPool.desktop,
-			mobile: backgroundPool.mobile,
-		}, // 使用本地横幅图片
+			desktop: backgroundMediaConfig.desktopImage,
+			mobile: backgroundMediaConfig.mobileImage,
+		},
 
 		position: "center", // 等同于 object-position，仅支持 'top', 'center', 'bottom'。默认为 'center'
-
-		carousel: {
-			enable: false,
-			interval: 3,
-			switchable: false,
-		},
 
 		waves: {
 			enable: true,

@@ -1,6 +1,7 @@
 <script lang="ts">
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
+import { formatDateToYYYYMMDD } from "@utils/date-utils";
 import { onMount } from "svelte";
 import type { ArchivePanelProps, Group, Post } from "./types";
 
@@ -18,9 +19,7 @@ const uncategorized = params.get("uncategorized");
 let groups = $state<Group[]>([]);
 
 function formatDate(date: Date) {
-	const month = (date.getMonth() + 1).toString().padStart(2, "0");
-	const day = date.getDate().toString().padStart(2, "0");
-	return `${month}-${day}`;
+	return formatDateToYYYYMMDD(date).slice(5);
 }
 
 function formatTag(tagList: string[]) {
@@ -55,7 +54,7 @@ onMount(async () => {
 
 	const grouped = filteredPosts.reduce(
 		(acc, post) => {
-			const year = post.data.published.getFullYear();
+			const year = post.data.published.getUTCFullYear();
 			if (!acc[year]) {
 				acc[year] = [];
 			}
@@ -106,7 +105,7 @@ onMount(async () => {
 					id={`archive-entry-${encodeURIComponent(post.id)}`}
 					data-page-toc={post.data.title}
 					href={post.url || `/posts/${post.id}/`}
-					data-published={post.data.published.toISOString().slice(0, 10)}
+					data-published={formatDateToYYYYMMDD(post.data.published)}
 					data-category={post.data.category}
 					aria-label={post.data.title}
 					class="group btn-plain block! h-10 w-full rounded-lg hover:text-[initial]"

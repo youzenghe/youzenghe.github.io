@@ -1,13 +1,11 @@
 ---
-/** Navigation-driven image banner with title overlays and waves. */
-import NavigationBackground from "./NavigationBackground.astro";
+import BackgroundMedia from "./BackgroundMedia.astro";
 import TypewriterText from "@components/atoms/typewriter-text/TypewriterText.astro";
 import { Icon } from "astro-icon/components";
 import { siteConfig } from "../../config";
 import { BANNER_HEIGHT_EXTEND } from "../../constants/constants";
 
 interface Props {
-	bannerImages?: {desktop: string | string[]; mobile: string | string[]};
 	mobileNonHomeBannerClass?: string;
 	showTextOverlay?: boolean;
 	overlayTitle?: string;
@@ -29,7 +27,7 @@ const {
 	class:list={["absolute z-0 w-full transition duration-700 overflow-hidden",mobileNonHomeBannerClass]}
 	style={`top: -${BANNER_HEIGHT_EXTEND}vh`}
 >
-	<NavigationBackground id="banner" position={siteConfig.banner.position} />
+	<BackgroundMedia id="banner" slotName="banner" position={siteConfig.banner.position} />
 
 	<!-- 首页文字覆盖层 -->
 	{siteConfig.banner.homeText?.enable && (

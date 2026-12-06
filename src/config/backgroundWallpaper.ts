@@ -1,17 +1,26 @@
 import type { FullscreenWallpaperConfig } from "../types/config";
-import backgroundPool from "../data/background-pool.json";
+
+const mediaPath = "/assets/background-video/v1";
+
+export const backgroundMediaConfig = {
+	mobileQuery: "(max-width: 768px), (hover: none) and (pointer: coarse)",
+	poster: mediaPath + "/bg-poster.webp",
+	desktopImage: mediaPath + "/bg-fallback-clear.webp",
+	mobileImage: mediaPath + "/mobile-v2.webp",
+	sources: [
+		{ src: mediaPath + "/bg-av1.webm", type: 'video/webm; codecs="av01.0.08M.08"' },
+		{ src: mediaPath + "/bg-vp9.webm", type: 'video/webm; codecs="vp9"' },
+		{ src: mediaPath + "/bg-h264.mp4", type: 'video/mp4; codecs="avc1.640029"' },
+	],
+};
 
 export const fullscreenWallpaperConfig: FullscreenWallpaperConfig = {
 	enable: true,
 	src: {
-		desktop: backgroundPool.desktop,
-		mobile: backgroundPool.mobile,
+		desktop: backgroundMediaConfig.desktopImage,
+		mobile: backgroundMediaConfig.mobileImage,
 	},
 	position: "center",
-	carousel: {
-		enable: false,
-		interval: 5,
-	},
 	zIndex: -1,
 	opacity: 0.8,
 	blur: 1,

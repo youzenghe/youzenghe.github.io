@@ -19,7 +19,6 @@ import {
 import { formatDateToYYYYMMDD } from "../utils/date-utils";
 import {
 	calculateGridLayout,
-	getBannerImages,
 	getMainPanelTop,
 	getTransparencyClass,
 	shouldEnableTransparency,
@@ -41,9 +40,6 @@ interface Props {
 	category?: string;
 	wordCount?: number;
 }
-
-// 获取 banner 图片
-const bannerImages = await getBannerImages(siteConfig);
 
 const {
 	title,
@@ -145,7 +141,6 @@ const defaultPostListLayout = siteConfig.postListLayout?.defaultMode || "list";
 
 	<!-- Banner 组件 -->
 	<Banner
-		bannerImages={bannerImages}
 		mobileNonHomeBannerClass={mobileNonHomeBannerClass}
 		showTextOverlay={isHomePage &&
 			(siteConfig.banner.homeText?.enable ?? false)}

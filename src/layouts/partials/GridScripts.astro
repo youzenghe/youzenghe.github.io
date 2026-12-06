@@ -50,6 +50,8 @@ const {
 		postListLayoutEnabled,
 	}}
 >
+	const desktopViewport = window.matchMedia("(min-width: 1280px)");
+
 	function getCarrierNumber(key, fallback) {
 		const carrier = document.getElementById("config-carrier");
 		const value = carrier && carrier.dataset ? carrier.dataset[key] : null;
@@ -63,6 +65,22 @@ const {
 		return Number.isFinite(parsed) ? parsed : fallback;
 	}
 
+	function readWallpaperMode() {
+		let mode = defaultWallpaperMode;
+		if (wallpaperEnabled) {
+			try {
+				const storedMode = localStorage.getItem("wallpaperMode");
+				if (["banner", "fullscreen", "overlay", "none"].includes(storedMode)) {
+					mode = storedMode;
+				}
+			} catch {
+				// Use the configured default when storage is unavailable.
+			}
+		}
+		document.documentElement.dataset.wallpaperMode = mode;
+		return mode;
+	}
+
 	function syncMainContentPosition(mode) {
 		const mainContent = document.querySelector(
 			".absolute.w-full.z-30.pointer-events-none",
@@ -72,7 +90,7 @@ const {
 			return;
 		}
 
-		const isMobile = window.innerWidth < 1280;
+		const isMobile = !desktopViewport.matches;
 		const isHomePage =
 			window.location.pathname.replace(/\/$/, "") === BLOG_HOME_PATH.replace(/\/$/, "");
 
@@ -173,8 +191,7 @@ const {
 
 	// 立即执行，在页面渲染前应用壁纸模式和布局模式，避免闪烁
 	(function () {
-		const wallpaperMode =
-			wallpaperEnabled ? (localStorage.getItem("wallpaperMode") || defaultWallpaperMode) : defaultWallpaperMode;
+		const wallpaperMode = readWallpaperMode();
 		const body = document.body;
 		applyWallpaperVisualSettings(wallpaperMode);
 
@@ -271,8 +288,7 @@ const {
 
 	// 根据壁纸模式动态设置 banner 和全屏壁纸的显示
 	function applyWallpaperMode() {
-		const wallpaperMode =
-			wallpaperEnabled ? (localStorage.getItem("wallpaperMode") || defaultWallpaperMode) : defaultWallpaperMode;
+		const wallpaperMode = readWallpaperMode();
 
 		// 同步波浪状态：配置 enable 优先，其次 localStorage
 		if (!wavesEnabled) {
@@ -402,16 +418,6 @@ const {
 				}
 				if (fullscreenWallpaper) {
 					fullscreenWallpaper.style.display = "block";
-					const bgPicture = fullscreenWallpaper.querySelector("[data-navigation-background]");
-					const selection = window.__navigationBackground;
-					if (bgPicture && selection) {
-						const bgImg = bgPicture.querySelector("img");
-						const bgSource = bgPicture.querySelector("source");
-						if (bgImg && !bgImg.getAttribute("src")) {
-							if (bgSource) bgSource.srcset = selection.url;
-							bgImg.src = selection.url;
-						}
-					}
 				}
 				if (tocWrapper) {
 					tocWrapper.classList.remove("toc-hide");
@@ -474,6 +480,18 @@ const {
 	window.addEventListener("wallpaper-mode-change", function (_event) {
 		applyWallpaperMode();
 	});
+
+	function syncViewportPosition() {
+		syncMainContentPosition(
+			document.documentElement.dataset.wallpaperMode || defaultWallpaperMode,
+		);
+	}
+
+	if (typeof desktopViewport.addEventListener === "function") {
+		desktopViewport.addEventListener("change", syncViewportPosition);
+	} else {
+		desktopViewport.addListener(syncViewportPosition);
+	}
 
 	// 在 DOM 加载后执行
 	if (document.readyState === "loading") {

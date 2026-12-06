@@ -35,7 +35,7 @@ export function createPagefindLoader(base, importEngine) {
 		if (!pending) {
 			pending = (async () => {
 				const engine = await importEngine(
-					`${base.replace(/\/?$/, "/")}pagefind/pagefind.js`,
+						`${base.replace(/\/?$/, "/")}pagefind/v2/pagefind.js`,
 				);
 				await engine.options({ excerptLength: 20 });
 				return engine;

@@ -11,6 +11,10 @@ declare global {
 	 */
 	interface Swup {
 		hooks: {
+			before: (
+				event: "fetch:request",
+				handler: (visit: unknown, args: { options: RequestInit }) => void,
+			) => void;
 			on: (event: string, handler: (...args: unknown[]) => void) => void;
 			off: (event: string, handler: (...args: unknown[]) => void) => void;
 		};

@@ -1,3 +1,4 @@
+import { createReadStream } from 'node:fs';
 import fs from 'node:fs/promises';
 import http from 'node:http';
 import path from 'node:path';
@@ -21,9 +22,23 @@ const types = {
   '.txt': 'text/plain; charset=utf-8', '.svg': 'image/svg+xml', '.webp': 'image/webp',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif',
   '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.ttf': 'font/ttf',
-  '.wasm': 'application/wasm', '.mp3': 'audio/mpeg', '.mp4': 'video/mp4',
+  '.wasm': 'application/wasm', '.mp3': 'audio/mpeg', '.mp4': 'video/mp4', '.webm': 'video/webm',
   '.m4a': 'audio/mp4', '.aac': 'audio/aac', '.ogg': 'audio/ogg', '.opus': 'audio/ogg',
 };
+
+function videoRange(header, size) {
+  const parts = /^bytes=(\d*)-(\d*)$/i.exec(header ?? '');
+  if (!parts || (!parts[1] && !parts[2])) return undefined;
+  if (size === 0) return null;
+  const [, first, last] = parts;
+  if (!first) {
+    const length = Number(last);
+    return length > 0 ? { start: Math.max(0, size - length), end: size - 1 } : null;
+  }
+  const start = Number(first);
+  const end = last ? Math.min(Number(last), size - 1) : size - 1;
+  return start <= end ? { start, end } : null;
+}
 
 export async function startPreview({ port = 4322, host = '127.0.0.1', root: directory = fileURLToPath(new URL('../dist/', import.meta.url)) } = {}) {
   const root = path.resolve(directory);
@@ -48,9 +63,39 @@ export async function startPreview({ port = 4322, host = '127.0.0.1', root: dire
       }
       const real = await fs.realpath(file);
       if (!real.startsWith(actualRoot + path.sep)) { response.writeHead(403).end(); return; }
+      const type = types[path.extname(real)] || 'application/octet-stream';
+      if (type.startsWith('video/')) {
+        const { size } = await fs.stat(real);
+        const header = request.method === 'GET' && !request.headers['if-range']
+          ? request.headers.range
+          : undefined;
+        const range = videoRange(header, size);
+        const headers = {
+          'Accept-Ranges': 'bytes',
+          'Content-Type': type,
+          'Cache-Control': 'no-cache',
+          'X-Content-Type-Options': 'nosniff',
+        };
+        if (range === null) {
+          response.writeHead(416, { ...headers, 'Content-Range': 'bytes */' + size }).end();
+          return;
+        }
+        if (range) headers['Content-Range'] = 'bytes ' + range.start + '-' + range.end + '/' + size;
+        headers['Content-Length'] = range ? range.end - range.start + 1 : size;
+        response.writeHead(range ? 206 : 200, headers);
+        if (request.method === 'HEAD') {
+          response.end();
+          return;
+        }
+        const stream = createReadStream(real, range ?? undefined);
+        response.once('close', () => stream.destroy());
+        stream.once('error', (error) => response.destroy(error));
+        stream.pipe(response);
+        return;
+      }
       const bytes = await fs.readFile(real);
       response.writeHead(200, {
-        'Content-Type': types[path.extname(real)] || 'application/octet-stream',
+        'Content-Type': type,
         'Content-Length': bytes.length, 'Cache-Control': 'no-cache',
         'X-Content-Type-Options': 'nosniff',
       });

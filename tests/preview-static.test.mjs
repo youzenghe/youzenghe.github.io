@@ -69,3 +69,42 @@ test("404 fallback never follows a symlink outside the preview root", async () =
 		await fs.rm(temp, { recursive: true, force: true });
 	}
 });
+
+test("static preview serves WebM with its media type and byte ranges", async () => {
+	const root = await fs.mkdtemp(path.join(os.tmpdir(), "blog-preview-video-"));
+	await fs.writeFile(path.join(root, "index.html"), "<title>Home</title>");
+	await fs.writeFile(path.join(root, "test.webm"), "0123456789");
+	const server = await startPreview({ port: 0, root });
+	const url = "http://127.0.0.1:" + server.address().port + "/test.webm";
+	try {
+		const info = await fetch(url, { method: "HEAD" });
+		assert.equal(info.headers.get("content-type"), "video/webm");
+		assert.equal(info.headers.get("accept-ranges"), "bytes");
+		assert.equal(info.headers.get("content-length"), "10");
+
+		for (const [range, start, end, body] of [
+			["bytes=2-5", 2, 5, "2345"],
+			["bytes=7-", 7, 9, "789"],
+			["bytes=-2", 8, 9, "89"],
+		]) {
+			const response = await fetch(url, { headers: { Range: range } });
+			assert.equal(response.status, 206);
+			assert.equal(response.headers.get("content-range"), "bytes " + start + "-" + end + "/10");
+			assert.equal(await response.text(), body);
+		}
+
+		const unsatisfiable = await fetch(url, { headers: { Range: "bytes=10-" } });
+		assert.equal(unsatisfiable.status, 416);
+		assert.equal(unsatisfiable.headers.get("content-range"), "bytes */10");
+
+		for (const range of ["bytes=0-1,4-5", "items=0-1"]) {
+			const full = await fetch(url, { headers: { Range: range } });
+			assert.equal(full.status, 200);
+			assert.equal(await full.text(), "0123456789");
+		}
+	} finally {
+		server.closeAllConnections();
+		await new Promise((resolve) => server.close(resolve));
+		await fs.rm(root, { recursive: true, force: true });
+	}
+});
